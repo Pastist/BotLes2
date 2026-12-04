@@ -1,8 +1,22 @@
+# Секреты (не коммитим токен бота и вебхука)
 token.mjs
-.idea
-CLAUDE.md
-.vscode
-node_modules
-*.log
+.env
+.env.*
+!.env.example
+
+# Логи и рантайм-артефакты
 logs/
+*.log
+npm-debug.log*
+
+# Зависимости
+node_modules/
+
+# IDE / редакторы
+.idea/
+.vscode/
+*.iml
+
+# Локальные / черновые файлы
+CLAUDE.md
 .docs
