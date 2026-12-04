@@ -6,11 +6,11 @@ title Deployment diagram — Telegram Echo Bot (02-01)
 Person(user, "Пользователь Telegram", "Мобильный или десктопный клиент")
 
 Deployment_Node(workstation, "Рабочая станция разработчика", "Windows", "VS Code, Node.js 18+, PowerShell") {
-  Deployment_Node(runtime, "Node.js process", "node index.mjs", "npm start: освобождение порта 3002 и запуск") {
+  Deployment_Node(runtime, "Node.js process", "node src/index.mjs", "pnpm start: освобождение порта 3002 и запуск") {
     Container(app, "Telegram Echo Bot", "Node.js ESM, Hono 4, @hono/node-server", "HTTP API на порту 3002\nи long polling")
   }
   Container(config, "token.mjs", "ESM-модуль (gitignored)", "TELEGRAM_TOKEN, WEBHOOK_SECRET")
-  Deployment_Node(tunnel, "CloudPub client", "clo run (npm run tunnel)", "HTTPS-туннель к localhost:3002")
+  Deployment_Node(tunnel, "CloudPub client", "clo run (pnpm run tunnel)", "HTTPS-туннель к localhost:3002")
 }
 
 Deployment_Node(cloud, "Telegram Cloud", "api.telegram.org", "Bot API") {

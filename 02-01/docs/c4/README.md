@@ -21,7 +21,7 @@
   - `adapters/telegramApiClient.mjs` — `setWebhook(url)`, `getUpdates(offset)`, `sendMessage(chatId, text)`;
   - `token.mjs` — `TELEGRAM_TOKEN` и `WEBHOOK_SECRET` (лежит в корне репозитория, в git не хранится).
 - **Deployment**
-  - `package.json`: `npm start` (`node index.mjs`), `prestart` освобождает порт 3002, `npm run tunnel` (`clo run`);
+  - `package.json`: `pnpm start` (`node src/index.mjs`), `prestart` освобождает порт 3002, `pnpm run tunnel` (`clo run`);
   - приложение слушает порт 3002, наружу ходит в `https://api.telegram.org`.
 
 ## Текущее состояние (важно для чтения диаграмм)
