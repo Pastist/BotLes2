@@ -1,0 +1,33 @@
+@startuml c4-container
+!include <C4/C4_Container>
+
+title Container diagram — Telegram Echo Bot (02-01)
+
+Person(user, "Пользователь Telegram", "Пишет боту текстовые сообщения в Telegram")
+
+System_Boundary(bot, "Telegram Echo Bot") {
+  Container(web, "HTTP API", "Node.js, Hono 4, @hono/node-server", "POST /telegram/webhook с проверкой секрета\nJSON-ответ 404 для остальных путей")
+  Container(poller, "Long-polling worker", "Node.js (callback в serve из index.mjs)", "deleteWebhook при старте\ngetUpdates с timeout=25 c\nследующий запрос через 1 c, хранение offset")
+  Container(config, "token.mjs", "ESM-модуль (вне git)", "TELEGRAM_TOKEN и WEBHOOK_SECRET")
+}
+
+System_Ext(telegram, "Telegram Platform", "Клиенты Telegram и Bot API (api.telegram.org)")
+System_Ext(cloudpub, "CloudPub Tunnel", "Опционально: публичный HTTPS → localhost:3002 (clo run)")
+
+Rel(user, telegram, "Пишет сообщения", "Telegram client")
+Rel(poller, telegram, "getUpdates, deleteWebhook", "HTTPS / JSON")
+Rel(web, telegram, "sendMessage через echoMessageUseCase", "HTTPS / JSON")
+Rel(telegram, cloudpub, "Webhook-обновления (если setWebhook вызван)", "HTTPS")
+Rel(cloudpub, web, "POST /telegram/webhook", "HTTP :3002")
+Rel(config, web, "WEBHOOK_SECRET", "import")
+Rel(config, poller, "TELEGRAM_TOKEN", "import")
+
+note right of web
+  HTTP API и polling живут в одном
+  Node.js-процессе на порту 3002.
+  Webhook и getUpdates несовместимы:
+  при активном webhook Telegram отвечает 409.
+end note
+
+SHOW_LEGEND()
+@enduml
