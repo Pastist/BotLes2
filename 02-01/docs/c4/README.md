@@ -32,6 +32,16 @@
 4. `deleteWebhook` и `getUpdates` в `index.mjs` вызываются напрямую через `fetch`, минуя `telegramApiClient` (отмечено note на component-диаграмме).
 5. Webhook и `getUpdates` несовместимы: при активном webhook Telegram отвечает `409 Conflict`.
 
+## Use-case диаграммы
+
+Сценарии использования по ТЗ из `specs/` — в папке `use-cases/`:
+
+| Файл | ТЗ | Что показывает |
+|---|---|---|
+| `use-cases/00-overview-usecase.puml` | оба | Обзор всех команд бота и внешних сервисов |
+| `use-cases/01-currency-exchange-usecase.puml` | `specs/01-currency-exchange.md` | Приветствие, конвертация валют, ответ по умолчанию, ошибки |
+| `use-cases/02-weather-usecase.puml` | `specs/02-weather.md` | Погода по городу, ошибки, WeatherAPI |
+
 ## Как отрендерить
 
 ### VS Code

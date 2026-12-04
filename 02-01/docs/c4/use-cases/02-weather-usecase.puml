@@ -1,0 +1,39 @@
+@startuml weather-usecase
+title Use Case — «Погода в городе» (specs/02-weather.md)
+
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+actor "Пользователь Telegram" as User
+actor "Сервис погоды\nopen-meteo.com" as WeatherApi <<external>>
+
+rectangle "Telegram-бот (02-01)" {
+  usecase "Узнать текущую погоду\n/weather <город>" as UC_Weather
+  usecase "Запросить погоду по городу" as UC_GetWeather
+  usecase "Показать «не указан город»" as UC_NoCity
+  usecase "Показать «город не найден»" as UC_CityNotFound
+  usecase "Показать «сервис погоды недоступен»" as UC_WeatherDown
+}
+
+User --> UC_Weather
+UC_Weather ..> UC_GetWeather : <<include>>
+UC_GetWeather --> WeatherApi
+
+UC_NoCity .up.> UC_Weather : <<extend>>
+UC_CityNotFound .up.> UC_Weather : <<extend>>
+UC_WeatherDown .up.> UC_Weather : <<extend>>
+
+note right of UC_Weather
+  FR-2: город — весь текст после команды,
+  может быть из нескольких слов,
+  на русском или английском.
+end note
+
+note bottom of UC_WeatherDown
+  Ошибка сервиса погоды не роняет бота (NFR-3).
+  open-meteo.com не требует API-ключа.
+end note
+
+note "FR-3 и FR-4: приветствие /start и список команд\nобновляются, чтобы упоминать /weather;\nсуществующие команды (/convert) не меняются." as N_Compat
+@enduml
