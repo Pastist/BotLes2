@@ -4,10 +4,17 @@ export const telegramApiClient = {
   baseUrl: `https://api.telegram.org/bot${TELEGRAM_TOKEN}`,
 
 
-  async getUpdates(offset) {
-    const response = await fetch(`${this.baseUrl}/getUpdates?offset=${offset}`);
-    const data = await response.json();
-    return data.result;
+  async getUpdates(offset, timeoutSec = 25) {
+    try {
+      const response = await fetch(
+        `${this.baseUrl}/getUpdates?offset=${offset}&timeout=${timeoutSec}`,
+      );
+      const data = await response.json();
+      return data.ok ? data.result : [];
+    } catch (error) {
+      console.error("getUpdates failed:", error.message);
+      return [];
+    }
   },
 
   async sendMessage(chatId, text) {
@@ -17,6 +24,11 @@ export const telegramApiClient = {
       body: JSON.stringify({ chat_id: chatId, text}),
     });
   },  
+
+  async deleteWebhook() {
+    const response = await fetch(`${this.baseUrl}/deleteWebhook`);
+    return response.json();
+  },
 
   async setWebhook(url) {
     const response = await fetch(`${this.baseUrl}/setWebhook`, {
