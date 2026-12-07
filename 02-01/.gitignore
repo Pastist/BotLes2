@@ -20,6 +20,7 @@ node_modules/
 # Локальные / черновые файлы
 CLAUDE.md
 .docs
+skills/
 
 
 .skills/
