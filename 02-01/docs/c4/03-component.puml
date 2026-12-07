@@ -1,44 +1,46 @@
-@startuml c4-component
+@startuml 03-component
 !include <C4/C4_Component>
 
-title Component diagram — Telegram Echo Bot (02-01)
+title Component Diagram — Процесс Telegram Echo Bot
 
-Container_Boundary(app, "Node.js application (index.mjs, порт 3002)") {
-  Component(entry, "index.mjs", "Entry point", "Запускает HTTP-сервер\nудаляет webhook\nвыполняет long polling")
-  Component(httpApp, "telegramHttpApp", "presentation/telegramHttpApp.mjs", "Корневой Hono app:\nroute('/telegram') и notFound()")
-  Component(webhookRouter, "telegramWebhookRouter", "presentation/telegramWebhookRouter.mjs", "POST /webhook\nпроверка X-Telegram-Bot-Api-Secret-Token")
-  Component(pollingServer, "telegramPollingServer", "presentation/telegramPollingServer.mjs", "offset, setInterval 5 c\nделегирование в use case")
-  Component(useCase, "echoMessageUseCase", "application/echoMessageUseCase.mjs", "Эхо-ответ с задержкой 5 c")
-  Component(apiClient, "telegramApiClient", "adapters/telegramApiClient.mjs", "setWebhook, getUpdates, sendMessage")
-  Component(config, "token.mjs", "Конфигурация (корень репозитория)", "TELEGRAM_TOKEN, WEBHOOK_SECRET")
+System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
+
+Container_Boundary(bot, "Процесс бота (Node.js ESM)") {
+    Component(entry, "index.mjs", "Точка входа", "Импортирует telegramPollingServer и вызывает start()")
+
+    Boundary(presentation, "presentation/") {
+        Component(pollingServer, "telegramPollingServer", "Объект JavaScript", "Удаляет webhook при запуске, запрашивает обновления long polling с offset и передаёт текстовые сообщения в use case")
+        Component(httpApp, "HttpApp", "Hono", "Подключает telegramWebhookRouter по пути /telegram и задаёт JSON-ответ для неизвестных путей")
+        Component(webhookRouter, "telegramWebhookRouter", "Hono router", "POST /telegram/webhook: проверяет секрет вебхука и передаёт сообщение в use case")
+    }
+
+    Boundary(application, "application/") {
+        Component(useCase, "echoMessageUseCase", "Объект JavaScript", "Планирует отправку эхо-ответа через 5 секунд")
+    }
+
+    Boundary(adapters, "adapters/") {
+        Component(apiClient, "telegramApiClient", "Объект JavaScript, fetch", "Вызывает getUpdates, sendMessage и deleteWebhook; также содержит неиспользуемый setWebhook")
+    }
+
+    Component(config, "token.mjs", "ES-модуль конфигурации", "Экспортирует TELEGRAM_TOKEN и WEBHOOK_SECRET")
 }
 
-Component_Ext(hono, "Hono", "Библиотека", "Роутинг и notFound")
-Component_Ext(nodeServer, "@hono/node-server", "Библиотека", "serve() поверх node:http")
-Component_Ext(botApi, "Telegram Bot API", "Внешняя система", "api.telegram.org")
+Rel(entry, pollingServer, "Импортирует и запускает start()")
+Rel(pollingServer, apiClient, "deleteWebhook() при запуске; getUpdates(offset, timeout)")
+Rel(pollingServer, useCase, "execute({ chatId, text }) для текстовых сообщений")
+Rel(useCase, apiClient, "sendMessage() через 5 секунд")
+Rel(apiClient, telegram, "Bot API по HTTPS/JSON")
+Rel(apiClient, config, "Читает TELEGRAM_TOKEN и WEBHOOK_SECRET")
 
-Rel(entry, nodeServer, "serve(fetch, port=3002)", "HTTP")
-Rel(entry, httpApp, "fetch-обработчик", "import")
-Rel(entry, botApi, "deleteWebhook, getUpdates", "HTTPS / JSON (напрямую fetch)")
-Rel(entry, useCase, "execute(update.message)", "import")
-Rel(httpApp, hono, "new Hono(), route(), notFound()")
-Rel(httpApp, webhookRouter, "route('/telegram', ...)")
+Rel(httpApp, webhookRouter, "Маршрутизирует /telegram/*")
 Rel(webhookRouter, useCase, "execute({ chatId, text })")
-Rel(webhookRouter, config, "WEBHOOK_SECRET")
-Rel(pollingServer, apiClient, "getUpdates(offset)")
-Rel(pollingServer, useCase, "execute({ chatId, text })")
-Rel(useCase, apiClient, "sendMessage(chatId, text)")
-Rel(apiClient, config, "TELEGRAM_TOKEN, WEBHOOK_SECRET")
-Rel(apiClient, botApi, "HTTPS / JSON")
+Rel(webhookRouter, config, "Читает WEBHOOK_SECRET")
 
-note right of pollingServer
-  Файл есть, но index.mjs его не запускает:
-  polling сейчас реализован inline в index.mjs.
-end note
-
-note bottom of entry
-  deleteWebhook и getUpdates вызываются напрямую
-  через fetch, минуя telegramApiClient.
+note right of httpApp
+  Webhook-ветка присутствует в исходниках,
+  но index.mjs её не запускает:
+  HTTP-сервер в коде не создаётся.
+  Рабочий путь — long polling.
 end note
 
 SHOW_LEGEND()

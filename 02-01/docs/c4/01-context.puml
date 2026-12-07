@@ -1,27 +1,14 @@
-@startuml c4-context
+@startuml 01-context
 !include <C4/C4_Context>
 
-title System Context diagram — Telegram Echo Bot (02-01)
+title System Context — Telegram Echo Bot
 
-Person(user, "Пользователь Telegram", "Пишет боту текстовые сообщения в Telegram")
+Person(user, "Пользователь Telegram", "Пишет текстовые сообщения боту и получает ответ")
+System(bot, "Telegram Echo Bot", "Получает текстовые сообщения через long polling и повторяет их с задержкой")
+System_Ext(telegram, "Платформа Telegram", "Telegram-клиент и Bot API (api.telegram.org)")
 
-System(bot, "Telegram Echo Bot", "Node.js-приложение: получает обновления от Telegram и отвечает эхом с задержкой 5 секунд")
-
-System_Ext(telegram, "Telegram Platform", "Клиенты Telegram и Bot API (api.telegram.org)")
-System_Ext(cloudpub, "CloudPub Tunnel", "Публичный HTTPS-адрес для локального порта 3002 (clo run)")
-
-Rel(user, telegram, "Отправляет сообщения боту", "Telegram client")
-Rel(telegram, bot, "getUpdates (long polling) или webhook-запрос", "HTTPS / JSON")
-Rel(bot, telegram, "sendMessage — эхо-ответ", "HTTPS / JSON")
-Rel(telegram, cloudpub, "Доставляет webhook-обновления", "HTTPS")
-Rel(cloudpub, bot, "Проксирует POST /telegram/webhook", "HTTP :3002")
-
-note right of bot
-  Текущее состояние кода:
-  - работает long polling (index.mjs: deleteWebhook + getUpdates);
-  - маршрут POST /telegram/webhook реализован,
-    но setWebhook нигде не вызывается.
-end note
+Rel(user, telegram, "Отправляет сообщения и читает ответы", "Telegram-клиент")
+Rel(bot, telegram, "Получает обновления и отправляет ответы", "HTTPS/JSON: getUpdates, sendMessage; deleteWebhook при запуске")
 
 SHOW_LEGEND()
 @enduml

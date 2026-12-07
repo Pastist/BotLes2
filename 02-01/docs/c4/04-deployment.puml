@@ -1,34 +1,25 @@
-@startuml c4-deployment
+@startuml 04-deployment
 !include <C4/C4_Deployment>
 
-title Deployment diagram — Telegram Echo Bot (02-01)
+title Deployment Diagram — Telegram Echo Bot
 
-Person(user, "Пользователь Telegram", "Мобильный или десктопный клиент")
+Person(user, "Пользователь Telegram", "Пользуется Telegram-клиентом")
+System_Ext(telegram, "Платформа Telegram", "Telegram Bot API, api.telegram.org")
 
-Deployment_Node(workstation, "Рабочая станция разработчика", "Windows", "VS Code, Node.js 18+, PowerShell") {
-  Deployment_Node(runtime, "Node.js process", "node src/index.mjs", "pnpm start: освобождение порта 3002 и запуск") {
-    Container(app, "Telegram Echo Bot", "Node.js ESM, Hono 4, @hono/node-server", "HTTP API на порту 3002\nи long polling")
-  }
-  Container(config, "token.mjs", "ESM-модуль (gitignored)", "TELEGRAM_TOKEN, WEBHOOK_SECRET")
-  Deployment_Node(tunnel, "CloudPub client", "clo run (pnpm run tunnel)", "HTTPS-туннель к localhost:3002")
+Deployment_Node(host, "Хост приложения", "Windows", "Запуск через pnpm start") {
+    Deployment_Node(node, "Процесс Node.js", "node src/index.mjs", "ES-модули приложения") {
+        Container(bot, "Telegram Echo Bot", "Node.js", "Запускает long polling, обрабатывает текстовые обновления и отправляет эхо-ответы")
+    }
+
+    note right of bot
+      Конфигурация импортируется из token.mjs
+      в корне проекта.
+      Отдельный HTTP listener не запускается.
+    end note
 }
 
-Deployment_Node(cloud, "Telegram Cloud", "api.telegram.org", "Bot API") {
-  System_Ext(botApi, "Telegram Bot API", "HTTPS / JSON")
-}
-
-Rel(user, botApi, "Сообщения боту (через Telegram client)", "HTTPS")
-Rel(app, botApi, "getUpdates, sendMessage, deleteWebhook, setWebhook", "HTTPS 443")
-Rel(botApi, tunnel, "Webhook-запросы (если webhook зарегистрирован)", "HTTPS 443")
-Rel(tunnel, app, "Проксирует POST /telegram/webhook", "HTTP :3002")
-Rel(config, app, "Импортируется при старте", "import")
-
-note bottom of runtime
-  Фактически используется long polling:
-  index.mjs вызывает deleteWebhook и getUpdates.
-  setWebhook в адаптере есть, но не вызывается,
-  поэтому CloudPub-туннель сейчас не задействован.
-end note
+Rel(user, telegram, "Отправляет сообщения и читает ответы", "Telegram-клиент")
+Rel(bot, telegram, "deleteWebhook, getUpdates, sendMessage", "Исходящие HTTPS-запросы, JSON")
 
 SHOW_LEGEND()
 @enduml
