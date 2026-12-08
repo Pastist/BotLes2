@@ -1,7 +1,7 @@
 import { convertCurrencyUseCase } from "./convert-currency-use-case.mjs";
-import { startUseCase } from "./start-use-case.mjs";
+import { startUseCase } from "./start-greeting-use-case.mjs";
 import { unrecognizedMessageUseCase } from "./unrecognized-message-use-case.mjs";
-import { weatherUseCase } from "./weather-use-case.mjs";
+import { weatherUseCase } from "./get-weather-use-case.mjs";
 
 const ROUTES = new Map([
   ["/start", startUseCase],

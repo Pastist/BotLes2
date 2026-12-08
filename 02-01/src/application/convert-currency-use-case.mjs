@@ -1,74 +1,36 @@
-import { cbrRatesClient } from "../adapters/cbr-rates-client.mjs";
 import { telegramApiClient } from "../adapters/telegram-api-client.mjs";
-
-const FORMAT_HINT =
-  "Формат: /convert <сумма> <из валюты> <в валюту>\nНапример: /convert 100 USD EUR";
-
-const groupThousands = (value) => {
-  const [integer, fraction] = value.split(".");
-  const grouped = integer.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-  return fraction ? `${grouped}.${fraction}` : grouped;
-};
-
-// FR-3.1: дробная часть — через точку, разряды — через запятую, незначащие нули отбрасываются.
-const formatNumber = (value, maxFractionDigits) => {
-  const rounded = Number(value.toFixed(maxFractionDigits));
-  const normalized = Object.is(rounded, -0) ? 0 : rounded;
-  const text = normalized.toFixed(maxFractionDigits).replace(/\.?0+$/, "");
-  return groupThousands(text || "0");
-};
-
-const parseAmount = (raw) => {
-  if (!/^\d+(?:[.,]\d+)?$/.test(raw)) {
-    return null;
-  }
-
-  const amount = Number(raw.replace(",", "."));
-  return amount > 0 && Number.isFinite(amount) ? amount : null;
-};
-
-const parseCurrency = (raw) => (/^[A-Za-z]{3}$/.test(raw) ? raw.toUpperCase() : null);
+import { frankfurterApiClient } from "../adapters/frankfurter-api-client.mjs";
+import { convertCurrencyPresenter } from "../presentation/convert-currency-presenter.mjs";
 
 export const convertCurrencyUseCase = {
-  // FR-3 (01-currency-exchange): /convert <сумма> <из валюты> <в валюту> по курсам ЦБ РФ через RUB.
-  async execute({ chatId, args }) {
-    const [rawAmount = "", rawFrom = "", rawTo = "", ...extra] = args.split(" ").filter(Boolean);
-    const amount = parseAmount(rawAmount);
-    const from = parseCurrency(rawFrom);
-    const to = parseCurrency(rawTo);
-
-    if (extra.length > 0 || amount === null || !from || !to) {
-      await telegramApiClient.sendMessage(chatId, `🤔 Не понял запрос.\n${FORMAT_HINT}`);
+  // amount is a number, from/to are currency codes; whatever the caller could not provide stays undefined
+  async execute({ chatId, amount, from, to }) {
+    if (!this.isValid({ amount, from, to })) {
+      await telegramApiClient.sendMessage(chatId, convertCurrencyPresenter.invalidRequest());
       return;
     }
 
-    let rateResponse;
-
+    from = from.toUpperCase();
+    to = to.toUpperCase();
+    let text;
     try {
-      rateResponse = await cbrRatesClient.getRate(from, to);
+      const { date, rate } = await frankfurterApiClient.getRate(from, to);
+      text = convertCurrencyPresenter.converted({ amount, from, to, result: amount * rate, rate, date });
     } catch (error) {
       if (error.code === "UNKNOWN_CURRENCY") {
-        await telegramApiClient.sendMessage(
-          chatId,
-          `❌ Не знаю такую валюту (${error.currency}).\n${FORMAT_HINT}`,
-        );
-        return;
+        text = convertCurrencyPresenter.unknownCurrency({ currency: error.currency, from, to });
+      } else {
+        console.error("convertCurrencyUseCase: rate request failed:", error.message);
+        text = convertCurrencyPresenter.ratesUnavailable();
       }
-
-      console.error("cbrRatesClient failed:", error.message);
-      await telegramApiClient.sendMessage(
-        chatId,
-        "⚠️ Сервис курсов сейчас недоступен, попробуй позже.",
-      );
-      return;
     }
 
-    const result = amount * rateResponse.rate;
+    await telegramApiClient.sendMessage(chatId, text);
+  },
 
-    await telegramApiClient.sendMessage(
-      chatId,
-      `💱 ${formatNumber(amount, 4)} ${from} = ${formatNumber(result, 4)} ${to}\n` +
-        `Курс на ${rateResponse.date}: 1 ${from} = ${formatNumber(rateResponse.rate, 5)} ${to}`,
-    );
+  isValid({ amount, from, to }) {
+    const currencyPattern = /^[a-z]{3}$/i;
+    return Number.isFinite(amount) && amount > 0
+      && currencyPattern.test(from) && currencyPattern.test(to);
   },
 };
