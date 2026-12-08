@@ -1,12 +1,12 @@
 import { convertCurrencyUseCase } from "./convert-currency-use-case.mjs";
-import { startUseCase } from "./start-greeting-use-case.mjs";
+import { startGreetingUseCase } from "./start-greeting-use-case.mjs";
 import { unrecognizedMessageUseCase } from "./unrecognized-message-use-case.mjs";
-import { weatherUseCase } from "./get-weather-use-case.mjs";
+import { getWeatherUseCase } from "./get-weather-use-case.mjs";
 
 const ROUTES = new Map([
-  ["/start", startUseCase],
+  ["/start", startGreetingUseCase],
   ["/convert", convertCurrencyUseCase],
-  ["/weather", weatherUseCase],
+  ["/weather", getWeatherUseCase],
 ]);
 
 // FR-1.1–FR-1.3: команда определяется по первому слову, регистр и суффикс @имя_бота не важны.
@@ -16,6 +16,29 @@ const parseCommand = (text) => {
     command: command.toLowerCase().replace(/@.+$/, ""),
     args: args.join(" "),
   };
+};
+
+// Приводит текст команды к тем же полям, что передаёт webhook-роутер.
+const parsePayload = (command, args) => {
+  if (command === "/weather") {
+    return { city: args };
+  }
+
+  if (command === "/convert") {
+    const [amountText = "", from = "", to = "", ...extra] = args.split(" ").filter(Boolean);
+
+    if (extra.length > 0) {
+      return {};
+    }
+
+    const amount = /^\d+([.,]\d+)?$/.test(amountText)
+      ? Number(amountText.replace(",", "."))
+      : undefined;
+
+    return { amount, from, to };
+  }
+
+  return {};
 };
 
 export const messageRouter = {
@@ -33,9 +56,9 @@ export const messageRouter = {
 
     await useCase.execute({
       chatId: message.chat?.id,
-      userName: message.from?.first_name,
-      text,
-      args,
+      firstName: message.from?.first_name,
+      ...parsePayload(command, args),
     });
   },
 };
+

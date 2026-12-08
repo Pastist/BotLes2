@@ -1,5 +1,5 @@
 import { telegramApiClient } from "../adapters/telegram-api-client.mjs";
-import { frankfurterApiClient } from "../adapters/frankfurter-api-client.mjs";
+import { cbrApiClient } from "../adapters/cbr-api-client.mjs";
 import { convertCurrencyPresenter } from "../presentation/convert-currency-presenter.mjs";
 
 export const convertCurrencyUseCase = {
@@ -14,7 +14,7 @@ export const convertCurrencyUseCase = {
     to = to.toUpperCase();
     let text;
     try {
-      const { date, rate } = await frankfurterApiClient.getRate(from, to);
+      const { date, rate } = await cbrApiClient.getRate(from, to);
       text = convertCurrencyPresenter.converted({ amount, from, to, result: amount * rate, rate, date });
     } catch (error) {
       if (error.code === "UNKNOWN_CURRENCY") {

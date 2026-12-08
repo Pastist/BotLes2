@@ -1,4 +1,4 @@
-import { openMeteoClient } from "../adapters/weather-api-client.mjs";
+import { weatherApiClient } from "../adapters/weather-api-client.mjs";
 import { telegramApiClient } from "../adapters/telegram-api-client.mjs";
 import { getWeatherPresenter } from "../presentation/get-weather-presenter.mjs";
 
@@ -12,7 +12,7 @@ export const getWeatherUseCase = {
 
     let text;
     try {
-      const weather = await openMeteoClient.getCurrentWeather(city);
+      const weather = await weatherApiClient.getCurrentWeather(city);
       text = getWeatherPresenter.weather(weather);
     } catch (error) {
       if (error.code === "CITY_NOT_FOUND") {

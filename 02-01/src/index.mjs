@@ -1,5 +1,5 @@
 import { serve } from "@hono/node-server";
-import { telegramHttpApp } from "./presentation/telegram-http-app.mjs";
+import { telegramHttpApp } from "./presentation/http-app.mjs";
 import { telegramPollingServer } from "./presentation/telegram-polling-server.mjs";
 
 // Штатный режим доставки — webhook (NFR-2); long polling — альтернативный запуск.
