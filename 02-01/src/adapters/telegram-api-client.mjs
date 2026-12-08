@@ -1,8 +1,7 @@
-import {TELEGRAM_TOKEN, WEBHOOK_SECRET} from "../../token.mjs";
+import { TELEGRAM_TOKEN, WEBHOOK_SECRET } from "../../token.mjs";
 
 export const telegramApiClient = {
   baseUrl: `https://api.telegram.org/bot${TELEGRAM_TOKEN}`,
-
 
   async getUpdates(offset, timeoutSec = 25) {
     try {
@@ -18,12 +17,20 @@ export const telegramApiClient = {
   },
 
   async sendMessage(chatId, text) {
-    await fetch(`${this.baseUrl}/sendMessage`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ chat_id: chatId, text}),
-    });
-  },  
+    try {
+      const response = await fetch(`${this.baseUrl}/sendMessage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ chat_id: chatId, text }),
+      });
+
+      if (!response.ok) {
+        console.error(`sendMessage failed: HTTP ${response.status}`);
+      }
+    } catch (error) {
+      console.error("sendMessage failed:", error.message);
+    }
+  },
 
   async deleteWebhook() {
     const response = await fetch(`${this.baseUrl}/deleteWebhook`);

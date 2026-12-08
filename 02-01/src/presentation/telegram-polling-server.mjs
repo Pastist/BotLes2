@@ -1,5 +1,5 @@
-import { telegramApiClient } from "../adapters/telegramApiClient.mjs";
-import { echoMessageUseCase } from "../application/echoMessageUseCase.mjs";
+import { telegramApiClient } from "../adapters/telegram-api-client.mjs";
+import { messageRouter } from "../application/message-router.mjs";
 
 export const telegramPollingServer = {
   offset: 0,
@@ -26,13 +26,10 @@ export const telegramPollingServer = {
         this.offset = update.update_id + 1;
         console.log("Update received:", update.update_id);
 
-        const message = update.message;
-
-        if (message && typeof message.text === "string") {
-          await echoMessageUseCase.execute({
-            chatId: message.chat.id,
-            text: message.text,
-          });
+        try {
+          await messageRouter.execute(update);
+        } catch (error) {
+          console.error("messageRouter failed:", error.message);
         }
       }
 
@@ -42,3 +39,4 @@ export const telegramPollingServer = {
     }
   },
 };
+

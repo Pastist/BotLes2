@@ -11,7 +11,7 @@ answers:
   - откуда бот берёт курс валют и что делать, если сервис курсов недоступен
   - по каким критериям приёмки проверяется доработка «конвертация валют»
 related: [02-01/docs/specs/02-weather.md, 02-01/docs/use-cases/user/uc-convert-currency.puml, 02-01/docs/c4/03-component.puml]
-source_files: [02-01/src/application/echoMessageUseCase.mjs, 02-01/src/presentation/telegramPollingServer.mjs, 02-01/src/presentation/telegramWebhookRouter.mjs, 02-01/src/adapters/telegramApiClient.mjs]
+source_files: [02-01/src/presentation/telegram-webhook-router.mjs, 02-01/src/presentation/telegram-polling-server.mjs, 02-01/src/adapters/telegram-api-client.mjs, 02-01/src/application/message-router.mjs]
 last_reviewed: 2026-12-04
 ---
 # ТЗ: Telegram-бот — команды и конвертация валют
@@ -177,4 +177,4 @@ last_reviewed: 2026-12-04
 | Дата | Изменение |
 |---|---|
 | 2026-12-04 | Источник курсов валют заменён: **Frankfurter API → ЦБ РФ (cbr.ru)**. Раздел 6 «Интеграция» переписан под XML `XML_daily.asp` и расчёт кросс-курса через RUB; обновлены FR-3 (валюты без криптовалют), участники и критерии приёмки. Use-case диаграмма: `02-01/docs/use-cases/user/uc-convert-currency.puml`. |
-| 2026-12-08 | Ссылки в шапке (`related`, `source_files`) и в истории изменений приведены к реальным путям репозитория. Раздел 1 (AS IS) исправлен: процесс запускается в режиме long polling, webhook-роутер не подключён, текст эха соответствует коду; AC-11 проверяет фактический эхо-ответ. FR-3.1 уточняет точность результата (до 4 знаков) и курса (до 5 знаков) и разделители разрядов. В сценарий `uc-convert-currency` добавлена ветка «Сервис курсов недоступен». Добавлен шаблон секретов `02-01/token.example.mjs`. |
+| 2026-12-08 | Ссылки в шапке (`related`, `source_files`) и в истории изменений приведены к реальным путям репозитория. Раздел 1 (AS IS) исправлен: процесс запускается в режиме long polling, webhook-роутер не подключён, текст эха соответствует коду; AC-11 проверяет фактический эхо-ответ. FR-3.1 уточняет точность результата (до 4 знаков) и курса (до 5 знаков) и разделители разрядов. В сценарий `uc-convert-currency` добавлена ветка «Сервис курсов недоступен». Секреты (токен бота и секрет вебхука) хранятся только в `02-01/token.mjs`, который не коммитится. |

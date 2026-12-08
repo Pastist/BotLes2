@@ -6,6 +6,7 @@
   "scripts": {
     "prestart": "powershell -NoProfile -Command \"Get-NetTCPConnection -LocalPort 3002 -State Listen -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }; exit 0\"",
     "start": "node src/index.mjs",
+    "start:polling": "node src/index.mjs polling",
     "tunnel": "clo run"
   },
   "license": "ISC",
