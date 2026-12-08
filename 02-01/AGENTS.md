@@ -6,26 +6,50 @@ These guidelines apply to `02-01` and its future development. It is intentionall
 
 - File names are kebab-case: `telegram-api-client.mjs`, `convert-currency-use-case.mjs`.
 - Exported objects stay camelCase (`telegramApiClient`, `convertCurrencyUseCase`) — they are JavaScript identifiers.
+- File names follow the scenario: `uc-<scenario>.puml` in `docs/use-cases/user/` → `<camelCaseScenario>UseCase` + `<camelCaseScenario>Presenter`.
 
 ## Layers
 
-Keep the architectural objects in their respective files:
+### presentation/
 
-- `presentation/telegram-http-app.mjs` — `telegramHttpApp`: HTTP application, mounts the webhook router under `/telegram` and answers JSON 404 elsewhere.
-- `presentation/telegram-webhook-router.mjs` — `telegramWebhookRouter`: `POST /telegram/webhook`, secret-token check, delegation to `messageRouter`; always answers 200 (NFR-1).
-- `presentation/telegram-polling-server.mjs` — `telegramPollingServer`: alternative long-polling lifecycle, update offset, delegation to `messageRouter`.
-- `application/message-router.mjs` — `messageRouter`: routes the first word of the message text to a use case (FR-1) and ignores updates without a new message (FR-1.4).
-- `application/start-use-case.mjs` — `startUseCase`: `/start` greeting with the profile name.
-- `application/convert-currency-use-case.mjs` — `convertCurrencyUseCase`: `/convert`, cross-rate through RUB by CBR rates.
-- `application/weather-use-case.mjs` — `weatherUseCase`: `/weather`, city text and WMO code description.
+- `presentation/http-app.mjs` — `telegramHttpApp`: HTTP application; mounts the webhook router under `/telegram` and answers JSON 404 on other paths.
+- `presentation/telegram-webhook-router.mjs` — `telegramWebhookRouter`: `POST /telegram/webhook`; checks the secret token, parses JSON, calls `messageRouter.execute(update)` and always answers 200 (NFR-1); a wrong secret gets 401 (NFR-2).
+- `presentation/telegram-polling-server.mjs` — `telegramPollingServer`: alternative long-polling lifecycle (`deleteWebhook` + `getUpdates(offset)`), calls `messageRouter.execute(update)` for every update.
+- `presentation/convert-currency-presenter.mjs` — `convertCurrencyPresenter`: `converted`, `unknownCurrency`, `ratesUnavailable`, `invalidRequest`.
+- `presentation/get-weather-presenter.mjs` — `getWeatherPresenter`: `weather`, `cityMissing`, `cityNotFound`, `weatherUnavailable`.
+- `presentation/start-greeting-presenter.mjs` — `startGreetingPresenter`: `greeting`.
+- `presentation/unrecognized-message-presenter.mjs` — `unrecognizedMessagePresenter`: `hint`.
+
+### application/
+
+- `application/message-router.mjs` — `messageRouter`: the single routing point (FR-1); determines the command by the first word, ignores updates without a new message (FR-1.4) and maps text arguments to the use case input (`{ firstName }`, `{ amount, from, to }`, `{ city }`).
+- `application/start-greeting-use-case.mjs` — `startGreetingUseCase`: `/start` greeting with the profile name.
+- `application/convert-currency-use-case.mjs` — `convertCurrencyUseCase`: validates `{ amount, from, to }`, gets the rate and picks the reply.
+- `application/get-weather-use-case.mjs` — `getWeatherUseCase`: validates `{ city }`, gets the weather and picks the reply.
 - `application/unrecognized-message-use-case.mjs` — `unrecognizedMessageUseCase`: reply for any other message.
+
+### adapters/
+
 - `adapters/telegram-api-client.mjs` — `telegramApiClient`: Telegram HTTP requests (`sendMessage`, `getUpdates`, `deleteWebhook`, `setWebhook`).
-- `adapters/cbr-rates-client.mjs` — `cbrRatesClient`: `XML_daily.asp` → pair rate and rate date (`getRate(from, to)`).
-- `adapters/open-meteo-client.mjs` — `openMeteoClient`: city geocoding and current weather.
+- `adapters/cbr-api-client.mjs` — `cbrApiClient`: `XML_daily.asp` → `{ date, rate }` for a currency pair (`getRate(from, to)`); the `UNKNOWN_CURRENCY` error carries the rejected `currency`.
+- `adapters/weather-api-client.mjs` — `weatherApiClient`: city geocoding and current weather (`getCurrentWeather(city)`); the WMO code is translated to a Russian description inside the adapter; the `CITY_NOT_FOUND` error marks an unknown city.
 
 `index.mjs` is only the entry point: `node src/index.mjs` starts the webhook HTTP server on port 3002; `node src/index.mjs polling` (or `BOT_MODE=polling`) starts long polling instead.
 
-The dependencies are concrete and direct: presentation imports `messageRouter`, use cases import adapters, `telegramApiClient` imports `../../token.mjs`. Do not introduce dependency inversion, interfaces, dependency injection, or separate entity objects.
+## Dependencies
+
+- presentation imports `messageRouter`; the webhook router and the polling server are the only entry points into the application layer.
+- `messageRouter` imports use cases and calls them with plain data objects.
+- use cases import adapters and their own presenter (see Dependency exception).
+- `telegramApiClient` and `telegramWebhookRouter` import `../../token.mjs` for the bot token and the webhook secret.
+
+Do not introduce dependency inversion, interfaces, dependency injection or separate entity objects.
+
+## Presenters
+
+- One presenter per use case: `<scenario>Presenter` in `presentation/`.
+- Methods are named by the business result (`converted`, `unknownCurrency`, `ratesUnavailable`, `invalidRequest`), take plain data and return a string.
+- A presenter contains no I/O and no business decisions — only turning simple data into user-visible text copied from the specs.
 
 ## Implementation rules
 
@@ -35,7 +59,20 @@ The dependencies are concrete and direct: presentation imports `messageRouter`, 
 - Extend the existing objects rather than adding architectural layers or abstractions.
 - Keep the `.mjs` module format and use explicit relative imports.
 - Copy user-visible texts (greeting, format hints, error messages, default reply) verbatim from `docs/specs/*.md`; do not paraphrase them.
-- Handle external-service failures inside the use case with a user reply, not a thrown error (NFR-1, NFR-3). `cbrRatesClient` reports an unknown currency as an error with `code: "UNKNOWN_CURRENCY"` and `currency`.
+- Handle external-service failures inside the use case with a user reply, not a thrown error (NFR-1, NFR-3). `cbrApiClient` reports an unknown currency as an error with `code: "UNKNOWN_CURRENCY"` and `currency`; `weatherApiClient` reports an unknown city as `code: "CITY_NOT_FOUND"`.
 - The echo reply and its 5-second delay are removed by FR-1.5; do not reintroduce them.
 - Secrets (`TELEGRAM_TOKEN`, `WEBHOOK_SECRET`) live only in `token.mjs` in the project root; the file is not committed (`.gitignore`).
+
+## Dependency exception
+
+- `application/` must not import from `presentation/`, with one temporary exception: a use case imports **its own** presenter.
+- The exception disappears when presenters become ports (see Planned evolution). Until then the presenter stays free of I/O and business decisions, so the move is mechanical.
+
+## Planned evolution
+
+Compromises we consciously accept now:
+
+- **Use cases know about Telegram.** A use case receives `chatId` and calls `telegramApiClient.sendMessage` itself, so it cannot be reused from a REST endpoint without Telegram.
+- **`application → presentation` exception.** Each use case imports its own presenter (see Dependency exception); formatting of user-visible text lives in `presentation/`.
+- **Plan.** Declare ports in `application/` (a presenter port and a message-sender port), implement them in the infrastructure layer, and replace `chatId` with a neutral `recipientId`. After that the exception and the Telegram dependency in use cases disappear.
 
