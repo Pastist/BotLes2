@@ -9,24 +9,28 @@ System_Ext(telegram, "Платформа Telegram", "Telegram Bot API (api.teleg
 System_Ext(cbr, "Сервис курсов ЦБ РФ", "cbr.ru/scripts/XML_daily.asp")
 System_Ext(meteo, "Сервис погоды open-meteo.com", "Геокодинг и текущая погода")
 
+Deployment_Node(tunnel, "HTTPS-туннель", "pnpm tunnel (clo run)", "Публичный HTTPS-адрес для webhook")
+
 Deployment_Node(host, "Хост приложения", "Windows", "Запуск через pnpm start") {
     Deployment_Node(node, "Процесс Node.js", "node src/index.mjs", "ES-модули приложения") {
-        Container(bot, "Telegram Bot", "Node.js, Hono", "Принимает webhook, проверяет секретный токен, выполняет /start, /convert и /weather и отправляет ответы")
+        Container(bot, "Telegram Bot", "Node.js, Hono", "Принимает webhook, проверяет секретный токен, выполняет сценарии и отправляет ответы")
     }
 
     note right of bot
-      TELEGRAM_TOKEN и WEBHOOK_SECRET берутся
-      из переменных окружения и не хранятся
-      в репозитории (NFR-2).
+      TELEGRAM_TOKEN и WEBHOOK_SECRET читаются
+      из token.mjs (файл не коммитится, NFR-2);
+      PORT и BOT_MODE — из переменных окружения.
       Long polling — альтернативный режим запуска.
     end note
 }
 
 Rel(user, telegram, "Отправляет команды и читает ответы", "Telegram-клиент")
-Rel(telegram, bot, "POST /telegram/webhook", "HTTPS/JSON + секретный токен")
+Rel(telegram, tunnel, "POST /telegram/webhook", "HTTPS/JSON + секретный токен")
+Rel(tunnel, bot, "Проксирует на localhost:3002")
 Rel(bot, telegram, "sendMessage", "HTTPS/JSON")
 Rel(bot, cbr, "XML_daily.asp", "HTTPS, XML")
 Rel(bot, meteo, "Геокодинг и прогноз", "HTTPS/JSON")
 
 SHOW_LEGEND()
 @enduml
+

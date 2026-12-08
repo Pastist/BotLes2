@@ -1,4 +1,4 @@
-@startuml UC_StartBot
+@startuml UC_StartGreeting
 title Сценарий — Приветствие при запуске бота
 
 actor "Пользователь" as user

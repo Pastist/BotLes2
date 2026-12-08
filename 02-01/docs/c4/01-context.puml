@@ -22,7 +22,8 @@ note right of bot
   * /weather <город> — текущая погода в городе
   * любой другой запрос — подсказка доступных команд
   Эхо-ответ с задержкой 5 секунд удалён (FR-1.5).
-  Сценарии: uc-start-bot, uc-convert-currency,
+  Команды маршрутизирует messageRouter (FR-1).
+  Сценарии: uc-start-greeting, uc-convert-currency,
   uc-get-weather, uc-unrecognized-message.
 end note
 

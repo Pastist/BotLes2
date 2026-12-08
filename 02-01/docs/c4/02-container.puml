@@ -10,7 +10,7 @@ System_Ext(cbr, "Сервис курсов ЦБ РФ", "Официальные �
 System_Ext(meteo, "Сервис погоды open-meteo.com", "Геокодинг и текущая погода, без API-ключа")
 
 System_Boundary(bot, "Telegram Bot") {
-    Container(app, "Процесс бота", "Node.js ESM, Hono", "Принимает webhook, проверяет секретный токен, маршрутизирует /start, /convert и /weather и отправляет ответы через Bot API")
+    Container(app, "Процесс бота", "Node.js ESM, Hono", "Принимает webhook или long polling, проверяет секретный токен, передаёт update в messageRouter и отправляет ответы через Bot API")
 }
 
 Rel(user, telegram, "Отправляет команды и читает ответы", "Telegram-клиент")
@@ -20,11 +20,14 @@ Rel(app, cbr, "Запрашивает курсы валют", "HTTPS: GET /scrip
 Rel(app, meteo, "Геокодинг и запрос погоды", "HTTPS/JSON: /v1/search, /v1/forecast")
 
 note right of app
-  По ТЗ штатный режим доставки — webhook
-  с проверкой секретного токена (NFR-2).
-  Long polling (deleteWebhook + getUpdates)
-  остаётся альтернативным режимом запуска.
+  Штатный режим доставки — webhook
+  с проверкой секретного токена (NFR-2);
+  long polling (deleteWebhook + getUpdates) —
+  альтернативный режим запуска.
+  Маршрутизация команд — в messageRouter (FR-1),
+  тексты ответов формируют presenter'ы сценариев.
 end note
 
 SHOW_LEGEND()
 @enduml
+
