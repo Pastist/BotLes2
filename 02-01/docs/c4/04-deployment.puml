@@ -1,25 +1,32 @@
 @startuml 04-deployment
 !include <C4/C4_Deployment>
 
-title Deployment Diagram — Telegram Echo Bot
+title Deployment Diagram — Telegram Bot: валюты и погода
 
 Person(user, "Пользователь Telegram", "Пользуется Telegram-клиентом")
-System_Ext(telegram, "Платформа Telegram", "Telegram Bot API, api.telegram.org")
+
+System_Ext(telegram, "Платформа Telegram", "Telegram Bot API (api.telegram.org)")
+System_Ext(cbr, "Сервис курсов ЦБ РФ", "cbr.ru/scripts/XML_daily.asp")
+System_Ext(meteo, "Сервис погоды open-meteo.com", "Геокодинг и текущая погода")
 
 Deployment_Node(host, "Хост приложения", "Windows", "Запуск через pnpm start") {
     Deployment_Node(node, "Процесс Node.js", "node src/index.mjs", "ES-модули приложения") {
-        Container(bot, "Telegram Echo Bot", "Node.js", "Запускает long polling, обрабатывает текстовые обновления и отправляет эхо-ответы")
+        Container(bot, "Telegram Bot", "Node.js, Hono", "Принимает webhook, проверяет секретный токен, выполняет /start, /convert и /weather и отправляет ответы")
     }
 
     note right of bot
-      Конфигурация импортируется из token.mjs
-      в корне проекта.
-      Отдельный HTTP listener не запускается.
+      TELEGRAM_TOKEN и WEBHOOK_SECRET берутся
+      из переменных окружения и не хранятся
+      в репозитории (NFR-2).
+      Long polling — альтернативный режим запуска.
     end note
 }
 
-Rel(user, telegram, "Отправляет сообщения и читает ответы", "Telegram-клиент")
-Rel(bot, telegram, "deleteWebhook, getUpdates, sendMessage", "Исходящие HTTPS-запросы, JSON")
+Rel(user, telegram, "Отправляет команды и читает ответы", "Telegram-клиент")
+Rel(telegram, bot, "POST /telegram/webhook", "HTTPS/JSON + секретный токен")
+Rel(bot, telegram, "sendMessage", "HTTPS/JSON")
+Rel(bot, cbr, "XML_daily.asp", "HTTPS, XML")
+Rel(bot, meteo, "Геокодинг и прогноз", "HTTPS/JSON")
 
 SHOW_LEGEND()
 @enduml

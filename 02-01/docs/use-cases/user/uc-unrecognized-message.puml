@@ -1,5 +1,5 @@
-@startuml UC_RequestHelp
-title Сценарий — Подсказка доступных команд
+@startuml UC_UnrecognizedMessage
+title Сценарий — Неизвестное сообщение и подсказка команд
 
 actor "Пользователь" as user
 participant "Система" as system

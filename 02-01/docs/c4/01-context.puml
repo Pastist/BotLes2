@@ -1,14 +1,30 @@
 @startuml 01-context
 !include <C4/C4_Context>
 
-title System Context — Telegram Echo Bot
+title System Context — Telegram Bot: валюты и погода
 
-Person(user, "Пользователь Telegram", "Пишет текстовые сообщения боту и получает ответ")
-System(bot, "Telegram Echo Bot", "Получает текстовые сообщения через long polling и повторяет их с задержкой")
+Person(user, "Пользователь Telegram", "Пишет боту команды и получает ответы в чате")
+System(bot, "Telegram Bot", "Приветствует по /start, конвертирует валюты по /convert, показывает погоду по /weather и подсказывает команды на любой другой запрос")
 System_Ext(telegram, "Платформа Telegram", "Telegram-клиент и Bot API (api.telegram.org)")
+System_Ext(cbr, "Сервис курсов ЦБ РФ", "Официальные курсы валют: cbr.ru/scripts/XML_daily.asp")
+System_Ext(meteo, "Сервис погоды open-meteo.com", "Геокодинг города и текущая погода; API-ключ не требуется")
 
-Rel(user, telegram, "Отправляет сообщения и читает ответы", "Telegram-клиент")
-Rel(bot, telegram, "Получает обновления и отправляет ответы", "HTTPS/JSON: getUpdates, sendMessage; deleteWebhook при запуске")
+Rel(user, telegram, "Отправляет команды и читает ответы", "Telegram-клиент")
+Rel(telegram, bot, "Доставляет обновления на webhook", "HTTPS/JSON, секретный токен")
+Rel(bot, telegram, "Отправляет ответы", "HTTPS/JSON: sendMessage")
+Rel(bot, cbr, "Запрашивает официальные курсы валют", "HTTPS: GET /scripts/XML_daily.asp, XML")
+Rel(bot, meteo, "Геокодит город и запрашивает текущую погоду", "HTTPS/JSON: /v1/search, /v1/forecast")
+
+note right of bot
+  **Пользовательские сценарии**
+  * /start — приветствие с именем и примерами команд
+  * /convert <сумма> <из валюты> <в валюту> — пересчёт по курсу ЦБ РФ
+  * /weather <город> — текущая погода в городе
+  * любой другой запрос — подсказка доступных команд
+  Эхо-ответ с задержкой 5 секунд удалён (FR-1.5).
+  Сценарии: uc-start-bot, uc-convert-currency,
+  uc-get-weather, uc-unrecognized-message.
+end note
 
 SHOW_LEGEND()
 @enduml

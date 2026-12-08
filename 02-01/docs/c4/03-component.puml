@@ -1,46 +1,82 @@
 @startuml 03-component
 !include <C4/C4_Component>
 
-title Component Diagram — Процесс Telegram Echo Bot
+title Component Diagram — Процесс Telegram Bot (Node.js ESM, Hono)
 
 System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
+System_Ext(cbr, "Сервис курсов ЦБ РФ", "cbr.ru/scripts/XML_daily.asp")
+System_Ext(meteo, "Сервис погоды open-meteo.com", "Геокодинг и текущая погода, без API-ключа")
 
 Container_Boundary(bot, "Процесс бота (Node.js ESM)") {
-    Component(entry, "index.mjs", "Точка входа", "Импортирует telegramPollingServer и вызывает start()")
+    Component(entry, "index.mjs", "Точка входа", "Запускает HTTP-приложение бота или long polling")
 
     Boundary(presentation, "presentation/") {
-        Component(pollingServer, "telegramPollingServer", "Объект JavaScript", "Удаляет webhook при запуске, запрашивает обновления long polling с offset и передаёт текстовые сообщения в use case")
-        Component(httpApp, "HttpApp", "Hono", "Подключает telegramWebhookRouter по пути /telegram и задаёт JSON-ответ для неизвестных путей")
-        Component(webhookRouter, "telegramWebhookRouter", "Hono router", "POST /telegram/webhook: проверяет секрет вебхука и передаёт сообщение в use case")
+        Component(httpApp, "telegramHttpApp", "Hono", "Подключает webhook-роутер по /telegram, JSON 404 на остальные пути")
+        Component(webhookRouter, "telegramWebhookRouter", "Hono router", "POST /telegram/webhook: проверка WEBHOOK_SECRET, передача update в messageRouter")
+        Component(pollingServer, "telegramPollingServer", "Объект JavaScript", "deleteWebhook + getUpdates(offset) — альтернативный режим запуска")
     }
 
     Boundary(application, "application/") {
-        Component(useCase, "echoMessageUseCase", "Объект JavaScript", "Планирует отправку эхо-ответа через 5 секунд")
+        Component(messageRouter, "messageRouter", "Use case", "FR-1: маршрутизация по первому слову текста")
+        Component(unrecognizedMessageUseCase, "unrecognizedMessageUseCase", "Use case", "FR-4: «Рад буду помочь, выбери команду» и список команд")
+        Component(startUseCase, "startUseCase", "Use case", "FR-2: приветствие с именем из профиля и примерами команд")
+        Component(convertUseCase, "convertCurrencyUseCase", "Use case", "FR-3: пересчёт валют через RUB по курсу ЦБ РФ")
+        Component(weatherUseCase, "weatherUseCase", "Use case", "FR-2: город из текста, WMO-код в описание на русском")
     }
 
     Boundary(adapters, "adapters/") {
-        Component(apiClient, "telegramApiClient", "Объект JavaScript, fetch", "Вызывает getUpdates, sendMessage и deleteWebhook; также содержит неиспользуемый setWebhook")
+        Component(apiClient, "telegramApiClient", "Объект JavaScript, fetch", "sendMessage; deleteWebhook и getUpdates для polling")
+        Component(meteoClient, "openMeteoClient", "fetch, JSON", "Геокодинг города и текущая погода")
+        Component(cbrClient, "cbrRatesClient", "fetch, XML-парсер", "XML_daily.asp: курсы, номинал, дата; кросс-курс через RUB")
     }
 
-    Component(config, "token.mjs", "ES-модуль конфигурации", "Экспортирует TELEGRAM_TOKEN и WEBHOOK_SECRET")
+    Component(config, "token.mjs / переменные окружения", "Конфигурация", "TELEGRAM_TOKEN и WEBHOOK_SECRET вне репозитория")
 }
 
-Rel(entry, pollingServer, "Импортирует и запускает start()")
-Rel(pollingServer, apiClient, "deleteWebhook() при запуске; getUpdates(offset, timeout)")
-Rel(pollingServer, useCase, "execute({ chatId, text }) для текстовых сообщений")
-Rel(useCase, apiClient, "sendMessage() через 5 секунд")
-Rel(apiClient, telegram, "Bot API по HTTPS/JSON")
-Rel(apiClient, config, "Читает TELEGRAM_TOKEN и WEBHOOK_SECRET")
-
+Rel(entry, httpApp, "Запускает HTTP-сервер")
+Rel(entry, pollingServer, "Альтернативно: long polling")
 Rel(httpApp, webhookRouter, "Маршрутизирует /telegram/*")
-Rel(webhookRouter, useCase, "execute({ chatId, text })")
-Rel(webhookRouter, config, "Читает WEBHOOK_SECRET")
+Rel(webhookRouter, messageRouter, "execute(update)")
+Rel(pollingServer, messageRouter, "execute(update)")
+Rel(messageRouter, unrecognizedMessageUseCase, "любой другой ввод")
+Rel(messageRouter, startUseCase, "/start")
+Rel(messageRouter, convertUseCase, "/convert")
+Rel(messageRouter, weatherUseCase, "/weather")
+Rel(unrecognizedMessageUseCase, apiClient, "sendMessage()")
+Rel(startUseCase, apiClient, "sendMessage()")
+Rel(convertUseCase, apiClient, "sendMessage()")
+Rel(weatherUseCase, apiClient, "sendMessage()")
+Rel(convertUseCase, cbrClient, "Курсы валют и дата курса")
+Rel(weatherUseCase, meteoClient, "Координаты и текущая погода")
+Rel(apiClient, telegram, "HTTPS/JSON")
+Rel(cbrClient, cbr, "GET /scripts/XML_daily.asp", "HTTPS, XML")
+Rel(meteoClient, meteo, "GET /v1/search, /v1/forecast", "HTTPS/JSON")
+Rel(apiClient, config, "Читает TELEGRAM_TOKEN")
 
-note right of httpApp
-  Webhook-ветка присутствует в исходниках,
-  но index.mjs её не запускает:
-  HTTP-сервер в коде не создаётся.
-  Рабочий путь — long polling.
+note right of messageRouter
+  **FR-1. Маршрутизация по первому слову**
+  /start → startUseCase
+  /convert → convertCurrencyUseCase
+  /weather → weatherUseCase
+  обычный текст, неизвестная команда или
+  сообщение без текста → unrecognizedMessageUseCase
+  Регистр и суффикс @имя_бота не важны (FR-1.1–FR-1.3),
+  update без нового сообщения игнорируется (FR-1.4).
+end note
+
+note right of webhookRouter
+  **NFR-1 / NFR-2**
+  Неверный секретный токен → 401,
+  пользователю ничего не отправляется.
+  Остальные запросы всегда получают 200,
+  чтобы Telegram не присылал update повторно.
+end note
+
+note right of convertUseCase
+  **Ошибки внешних сервисов (FR-3, FR-2)**
+  ЦБ РФ: «Сервис курсов сейчас недоступен, попробуй позже»
+  open-meteo: «Сервис погоды сейчас недоступен, попробуй позже»
+  Неверный формат, валюта или город → подсказка формата
 end note
 
 SHOW_LEGEND()
