@@ -69,3 +69,4 @@ $RECYCLE.BIN/
 # ───────────────────────────────────────────────
 CLAUDE.md
 .docs
+02-01/token.example.mjs

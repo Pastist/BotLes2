@@ -15,8 +15,15 @@ else Город не указан
     system --> user : "🤔 Не указан город.\nФормат: /weather <город>\nНапример: /weather Минск"
 else Город не найден
     system --> user : "❌ Не нашёл город «Nowhereville».\nФормат: /weather <город>\nНапример: /weather Минск"
+else Сервис погоды недоступен или вернул ошибку
+    system --> user : "⚠️ Сервис погоды сейчас недоступен, попробуй позже."
 end
 
 deactivate system
+
+note right of system
+    Город — весь текст после команды, может быть из нескольких слов:
+    /weather New York (FR-2.1)
+end note
 
 @enduml
