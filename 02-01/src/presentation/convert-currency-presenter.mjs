@@ -4,7 +4,7 @@ export const convertCurrencyPresenter = {
   converted({ amount, from, to, result, rate, date }) {
     return [
       `💱 ${this.formatNumber(amount)} ${from} = ${this.formatNumber(result)} ${to}`,
-      `Курс на ${date}: 1 ${from} = ${this.formatNumber(rate, 8, false)} ${to}`,
+      `Курс на ${date}: 1 ${from} = ${this.formatNumber(rate, 5)} ${to}`,
     ].join("\n");
   },
 
@@ -21,8 +21,9 @@ export const convertCurrencyPresenter = {
     return "⚠️ Сервис курсов сейчас недоступен, попробуй позже.";
   },
 
-  // By default up to 4 decimals with a thousands separator: 1152.375 → "1,152.375"
-  formatNumber(value, maximumFractionDigits = 4, useGrouping = true) {
-    return value.toLocaleString("en-US", { maximumFractionDigits, useGrouping });
+  // One rule for all numbers: "." as the decimal separator, "," for thousands.
+  // Result and amount are up to 4 decimals; the rate is up to 5.
+  formatNumber(value, maximumFractionDigits = 4) {
+    return value.toLocaleString("en-US", { maximumFractionDigits });
   },
 };
