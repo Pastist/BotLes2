@@ -27,8 +27,10 @@ Deployment_Node(host, "Хост приложения", "Windows", "Запуск 
       TELEGRAM_TOKEN, WEBHOOK_SECRET и PUBLIC_URL
       читаются из .env/.env.local или окружения
       через src/config.mjs; env-файлы не коммитятся.
-      При отсутствии WEBHOOK_SECRET webhook
-      отвечает 500 (fail closed). PORT задаёт порт сервера.
+      До запуска сервера проверяются обязательные
+      переменные и HTTPS URL. При отсутствии
+      WEBHOOK_SECRET webhook отвечает 500
+      (fail closed). PORT задаёт порт сервера.
     end note
 }
 

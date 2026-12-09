@@ -5,10 +5,36 @@ export const config = {
   WEBHOOK_SECRET: process.env.WEBHOOK_SECRET,
   // Публичный HTTPS URL без завершающего слэша; /telegram/webhook добавляется в index.mjs.
   PUBLIC_URL: process.env.PUBLIC_URL,
+
+  validate() {
+    const requiredKeys = ["TELEGRAM_TOKEN", "WEBHOOK_SECRET", "PUBLIC_URL"];
+    const missing = requiredKeys.filter(
+      (key) => typeof config[key] !== "string" || !config[key].trim(),
+    );
+
+    if (missing.length > 0) {
+      throw new Error(
+        `Missing config values (check environment variables, see .env.example): ${missing.join(", ")}`,
+      );
+    }
+
+    let publicUrl;
+    try {
+      publicUrl = new URL(config.PUBLIC_URL);
+    } catch {
+      throw new Error("PUBLIC_URL must be a valid HTTPS URL");
+    }
+
+    if (publicUrl.protocol !== "https:") {
+      throw new Error("PUBLIC_URL must use HTTPS");
+    }
+
+    if (config.PUBLIC_URL.endsWith("/")) {
+      throw new Error("PUBLIC_URL must not end with a slash");
+    }
+
+    if (publicUrl.search || publicUrl.hash) {
+      throw new Error("PUBLIC_URL must not include a query string or fragment");
+    }
+  },
 };
-const missing = Object.entries(config)
-  .filter(([, value]) => !value?.trim())
-  .map(([key]) => key);
-if (missing.length > 0) {
-  throw new Error(`Missing config values (check environment variables, see .env.example): ${missing.join(", ")}`);
-}

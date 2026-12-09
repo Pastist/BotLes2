@@ -29,7 +29,7 @@ These guidelines apply to `02-01` and its future development. It is intentionall
 
 ### adapters/
 
-- `adapters/telegram-api-client.mjs` — `telegramApiClient`: Telegram HTTP requests (`sendMessage`, `getUpdates`, `deleteWebhook`, `setWebhook`).
+- `adapters/telegram-api-client.mjs` — `telegramApiClient`: Telegram HTTP requests (`sendMessage`, `setWebhook`; `setWebhook` throws on HTTP or Bot API errors).
 - `adapters/cbr-api-client.mjs` — `cbrApiClient`: `XML_daily.asp` → `{ date, rate }` for a currency pair (`getRate(from, to)`); the `UNKNOWN_CURRENCY` error carries the rejected `currency`.
 - `adapters/weather-api-client.mjs` — `weatherApiClient`: city geocoding and current weather (`getCurrentWeather(city)`); the WMO code is translated to a Russian description inside the adapter; the `CITY_NOT_FOUND` error marks an unknown city.
 
@@ -60,7 +60,7 @@ Do not introduce dependency inversion, interfaces, dependency injection or separ
 - Copy user-visible texts (greeting, format hints, error messages, default reply) verbatim from `docs/specs/*.md`; do not paraphrase them.
 - Handle external-service failures inside the use case with a user reply, not a thrown error (NFR-1, NFR-3). `cbrApiClient` reports an unknown currency as an error with `code: "UNKNOWN_CURRENCY"` and `currency`; `weatherApiClient` reports an unknown city as `code: "CITY_NOT_FOUND"`.
 - The echo reply and its 5-second delay are removed by FR-1.5; do not reintroduce them.
-- Secrets (`TELEGRAM_TOKEN`, `WEBHOOK_SECRET`) are supplied through `.env`, `.env.local`, or the process environment; env files are not committed (`.gitignore`). `src/config.mjs` exports one `config` object populated from `process.env` and must never contain literal secrets. A missing webhook secret is tolerated at startup, but the webhook route answers 500 until it is loaded (fail closed, NFR-2). `config.PUBLIC_URL` is the public HTTPS base URL used to register the webhook.
+- Secrets (`TELEGRAM_TOKEN`, `WEBHOOK_SECRET`) are supplied through `.env`, `.env.local`, or the process environment; env files are not committed (`.gitignore`). `src/config.mjs` exports one `config` object populated from `process.env` and must never contain literal secrets. `config.validate()` checks the required values and ensures `PUBLIC_URL` is a valid HTTPS base URL before the server starts; the webhook route also answers 500 if reached without a secret (fail closed, NFR-2).
 
 ## Dependency exception
 
