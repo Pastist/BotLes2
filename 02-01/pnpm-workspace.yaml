@@ -1,3 +1,0 @@
-# pnpm v12: настройки (кроме auth/registry/TLS/proxy) задаются здесь, а не в .npmrc.
-# Включаем выполнение pre/post-скриптов (prestart/prestop) как в npm.
-enablePrePostScripts: true

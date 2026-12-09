@@ -4,10 +4,9 @@
   "description": "",
   "main": "src/index.mjs",
   "scripts": {
-    "prestart": "powershell -NoProfile -Command \"Get-NetTCPConnection -LocalPort 3002 -State Listen -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }; exit 0\"",
-    "start": "node src/index.mjs",
-    "start:polling": "node src/index.mjs polling",
-    "tunnel": "clo run"
+    "start": "node --env-file-if-exists=.env src/index.mjs",
+    "start:polling": "node --env-file-if-exists=.env src/index.mjs polling",
+    "tunnel": "clo publish http 3002 -n ping-pong-bot"
   },
   "license": "ISC",
   "type": "module",
