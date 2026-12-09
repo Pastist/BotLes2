@@ -34,14 +34,14 @@ These guidelines apply to `02-01` and its future development. It is intentionall
 - `adapters/cbr-api-client.mjs` — `cbrApiClient`: `XML_daily.asp` → `{ date, rate }` for a currency pair (`getRate(from, to)`); the `UNKNOWN_CURRENCY` error carries the rejected `currency`.
 - `adapters/weather-api-client.mjs` — `weatherApiClient`: city geocoding and current weather (`getCurrentWeather(city)`); the WMO code is translated to a Russian description inside the adapter; the `CITY_NOT_FOUND` error marks an unknown city.
 
-`index.mjs` is only the entry point: `node src/index.mjs` starts the webhook HTTP server on port 3002; `node src/index.mjs polling` (or `BOT_MODE=polling`) starts long polling instead.
+`index.mjs` is only the entry point: `pnpm start` (`node --env-file-if-exists=.env src/index.mjs`) starts the webhook HTTP server on port 3002; `pnpm start:polling` (or `BOT_MODE=polling`) starts long polling instead. `pnpm tunnel` (`clo publish http 3002 -n ping-pong-bot`) publishes the local port through cloudpub and prints the public HTTPS URL that must be set as the Telegram webhook.
 
 ## Dependencies
 
 - presentation imports `messageRouter`; the webhook router and the polling server are the only entry points into the application layer.
 - `messageRouter` imports use cases and calls them with plain data objects.
 - use cases import adapters and their own presenter (see Dependency exception).
-- `telegramApiClient` and `telegramWebhookRouter` import `../../token.mjs` for the bot token and the webhook secret.
+- `telegramApiClient` and `telegramWebhookRouter` import `../token.mjs` (`src/token.mjs`) for the bot token and the webhook secret; that file only re-exports them from `process.env` and is committed without secrets, so the app has to be started with `--env-file-if-exists=.env` (see `start`/`start:polling`) or with the variables already set in the environment.
 
 Do not introduce dependency inversion, interfaces, dependency injection or separate entity objects.
 
@@ -61,7 +61,7 @@ Do not introduce dependency inversion, interfaces, dependency injection or separ
 - Copy user-visible texts (greeting, format hints, error messages, default reply) verbatim from `docs/specs/*.md`; do not paraphrase them.
 - Handle external-service failures inside the use case with a user reply, not a thrown error (NFR-1, NFR-3). `cbrApiClient` reports an unknown currency as an error with `code: "UNKNOWN_CURRENCY"` and `currency`; `weatherApiClient` reports an unknown city as `code: "CITY_NOT_FOUND"`.
 - The echo reply and its 5-second delay are removed by FR-1.5; do not reintroduce them.
-- Secrets (`TELEGRAM_TOKEN`, `WEBHOOK_SECRET`) live only in `token.mjs` in the project root; the file is not committed (`.gitignore`).
+- Secrets (`TELEGRAM_TOKEN`, `WEBHOOK_SECRET`) live only in `.env` in the project root (or in the process environment on a server); `.env` is not committed (`.gitignore`). `src/token.mjs` is committed and only re-exports them from `process.env` — it must never hold literal values. A missing secret is tolerated at startup, but the webhook route answers 500 until the secret is loaded (fail closed, NFR-2).
 
 ## Dependency exception
 
