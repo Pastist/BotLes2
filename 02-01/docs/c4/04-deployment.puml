@@ -12,25 +12,23 @@ System_Ext(meteo, "Сервис погоды open-meteo.com", "Геокодин�
 Deployment_Node(tunnel, "HTTPS-туннель", "pnpm tunnel (clo publish http 3002)", "Публичный HTTPS-адрес для webhook")
 
 note right of tunnel
-  Проверено 09.12.2026: публичный URL доступен
-  с внешних узлов, но Telegram не смог
-  подключиться к cloudpub (Connection timed out).
-  Рабочий режим локальной разработки —
-  long polling (pnpm start:polling).
+  Для локальной разработки `pnpm tunnel`
+  публикует порт 3002. Укажите полученный
+  HTTPS URL в PUBLIC_URL без завершающего
+  слэша; приложение регистрирует webhook при старте.
 end note
 
 Deployment_Node(host, "Хост приложения", "Windows", "Запуск через pnpm start") {
-    Deployment_Node(node, "Процесс Node.js", "node --env-file-if-exists=.env src/index.mjs", "ES-модули приложения") {
+    Deployment_Node(node, "Процесс Node.js", "node --env-file-if-exists=.env --env-file-if-exists=.env.local src/index.mjs", "ES-модули приложения") {
         Container(bot, "Telegram Bot", "Node.js, Hono", "Принимает webhook, проверяет секретный токен, выполняет сценарии и отправляет ответы")
     }
 
     note right of bot
-      TELEGRAM_TOKEN и WEBHOOK_SECRET читаются
-      из .env (файл не коммитится, NFR-2)
-      через src/token.mjs; при отсутствии секрета
-      webhook отвечает 500 (fail closed).
-      PORT и BOT_MODE — из переменных окружения.
-      Long polling — альтернативный режим запуска.
+      TELEGRAM_TOKEN, WEBHOOK_SECRET и PUBLIC_URL
+      читаются из .env/.env.local или окружения
+      через src/config.mjs; env-файлы не коммитятся.
+      При отсутствии WEBHOOK_SECRET webhook
+      отвечает 500 (fail closed). PORT задаёт порт сервера.
     end note
 }
 

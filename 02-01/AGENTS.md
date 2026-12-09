@@ -12,9 +12,8 @@ These guidelines apply to `02-01` and its future development. It is intentionall
 
 ### presentation/
 
-- `presentation/http-app.mjs` — `telegramHttpApp`: HTTP application; mounts the webhook router under `/telegram` and answers JSON 404 on other paths.
+- `presentation/http-app.mjs` — `HttpApp`: HTTP application; mounts the webhook router under `/telegram` and answers JSON 404 on other paths.
 - `presentation/telegram-webhook-router.mjs` — `telegramWebhookRouter`: `POST /telegram/webhook`; checks the secret token, parses JSON, calls `messageRouter.execute(update)` and always answers 200 (NFR-1); a wrong secret gets 401 (NFR-2).
-- `presentation/telegram-polling-server.mjs` — `telegramPollingServer`: alternative long-polling lifecycle (`deleteWebhook` + `getUpdates(offset)`), calls `messageRouter.execute(update)` for every update.
 - `presentation/convert-currency-presenter.mjs` — `convertCurrencyPresenter`: `converted`, `unknownCurrency`, `ratesUnavailable`, `invalidRequest`.
 - `presentation/get-weather-presenter.mjs` — `getWeatherPresenter`: `weather`, `cityMissing`, `cityNotFound`, `weatherUnavailable`.
 - `presentation/start-greeting-presenter.mjs` — `startGreetingPresenter`: `greeting`.
@@ -34,14 +33,14 @@ These guidelines apply to `02-01` and its future development. It is intentionall
 - `adapters/cbr-api-client.mjs` — `cbrApiClient`: `XML_daily.asp` → `{ date, rate }` for a currency pair (`getRate(from, to)`); the `UNKNOWN_CURRENCY` error carries the rejected `currency`.
 - `adapters/weather-api-client.mjs` — `weatherApiClient`: city geocoding and current weather (`getCurrentWeather(city)`); the WMO code is translated to a Russian description inside the adapter; the `CITY_NOT_FOUND` error marks an unknown city.
 
-`index.mjs` is only the entry point: `pnpm start` (`node --env-file-if-exists=.env src/index.mjs`) starts the webhook HTTP server on port 3002; `pnpm start:polling` (or `BOT_MODE=polling`) starts long polling instead. `pnpm tunnel` (`clo publish http 3002 -n ping-pong-bot`) publishes the local port through cloudpub and prints the public HTTPS URL that must be set as the Telegram webhook.
+`index.mjs` is the entry point: `pnpm start` loads `.env` and `.env.local`, starts the webhook HTTP server on `PORT` (default 3002), and registers `${PUBLIC_URL}/telegram/webhook` with Telegram. `pnpm tunnel` (`clo publish http 3002 -n ping-pong-bot`) publishes the local port through cloudpub; set its public HTTPS URL as `PUBLIC_URL` without a trailing slash.
 
 ## Dependencies
 
-- presentation imports `messageRouter`; the webhook router and the polling server are the only entry points into the application layer.
+- presentation imports `messageRouter`; the webhook router is the entry point into the application layer.
 - `messageRouter` imports use cases and calls them with plain data objects.
 - use cases import adapters and their own presenter (see Dependency exception).
-- `telegramApiClient` and `telegramWebhookRouter` import `../token.mjs` (`src/token.mjs`) for the bot token and the webhook secret; that file only re-exports them from `process.env` and is committed without secrets, so the app has to be started with `--env-file-if-exists=.env` (see `start`/`start:polling`) or with the variables already set in the environment.
+- `telegramApiClient`, `telegramWebhookRouter` and `index.mjs` import the single `config` object from `config.mjs` and read the properties they need. The object is populated from environment variables; `pnpm start` loads `.env` and `.env.local`, or the variables can be provided by the process environment.
 
 Do not introduce dependency inversion, interfaces, dependency injection or separate entity objects.
 
@@ -61,7 +60,7 @@ Do not introduce dependency inversion, interfaces, dependency injection or separ
 - Copy user-visible texts (greeting, format hints, error messages, default reply) verbatim from `docs/specs/*.md`; do not paraphrase them.
 - Handle external-service failures inside the use case with a user reply, not a thrown error (NFR-1, NFR-3). `cbrApiClient` reports an unknown currency as an error with `code: "UNKNOWN_CURRENCY"` and `currency`; `weatherApiClient` reports an unknown city as `code: "CITY_NOT_FOUND"`.
 - The echo reply and its 5-second delay are removed by FR-1.5; do not reintroduce them.
-- Secrets (`TELEGRAM_TOKEN`, `WEBHOOK_SECRET`) live only in `.env` in the project root (or in the process environment on a server); `.env` is not committed (`.gitignore`). `src/token.mjs` is committed and only re-exports them from `process.env` — it must never hold literal values. A missing secret is tolerated at startup, but the webhook route answers 500 until the secret is loaded (fail closed, NFR-2).
+- Secrets (`TELEGRAM_TOKEN`, `WEBHOOK_SECRET`) are supplied through `.env`, `.env.local`, or the process environment; env files are not committed (`.gitignore`). `src/config.mjs` exports one `config` object populated from `process.env` and must never contain literal secrets. A missing webhook secret is tolerated at startup, but the webhook route answers 500 until it is loaded (fail closed, NFR-2). `config.PUBLIC_URL` is the public HTTPS base URL used to register the webhook.
 
 ## Dependency exception
 

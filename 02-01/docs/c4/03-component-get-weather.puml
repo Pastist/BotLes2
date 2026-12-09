@@ -12,7 +12,7 @@ Container_Boundary(bot, "Процесс бота (Node.js ESM)") {
     Component(weatherPresenter, "getWeatherPresenter", "Объект JavaScript", "FR-2: текст погоды и подсказки")
     Component(apiClient, "telegramApiClient", "fetch, JSON", "sendMessage")
     Component(meteoClient, "weatherApiClient", "fetch, JSON", "getCurrentWeather(city) → данные погоды")
-    Component(config, "token.mjs", "Конфигурация", "TELEGRAM_TOKEN и WEBHOOK_SECRET вне репозитория")
+    Component(config, "config.mjs", "Конфигурация", "Экспортирует объект config с TELEGRAM_TOKEN и WEBHOOK_SECRET из process.env")
 }
 
 Rel(messageRouter, weatherUseCase, "«/weather» { city }")
@@ -37,8 +37,7 @@ note right of meteoClient
 end note
 
 note right of messageRouter
-  Вызывается из telegramWebhookRouter
-  и telegramPollingServer (03-component.puml).
+  Вызывается из telegramWebhookRouter (03-component.puml).
 end note
 
 SHOW_LEGEND()

@@ -12,7 +12,7 @@ Container_Boundary(bot, "Процесс бота (Node.js ESM)") {
     Component(unrecognizedUseCase, "unrecognizedMessageUseCase", "Use case", "FR-4: подсказка доступных команд")
     Component(unrecognizedPresenter, "unrecognizedMessagePresenter", "Объект JavaScript", "Обязательная фраза и список команд")
     Component(apiClient, "telegramApiClient", "fetch, JSON", "sendMessage")
-    Component(config, "token.mjs", "Конфигурация", "TELEGRAM_TOKEN и WEBHOOK_SECRET вне репозитория")
+    Component(config, "config.mjs", "Конфигурация", "Экспортирует объект config с TELEGRAM_TOKEN и WEBHOOK_SECRET из process.env")
 }
 
 Rel(messageRouter, startUseCase, "«/start» { firstName }")
@@ -34,8 +34,7 @@ note right of unrecognizedPresenter
 end note
 
 note right of messageRouter
-  Вызывается из telegramWebhookRouter
-  и telegramPollingServer (03-component.puml).
+  Вызывается из telegramWebhookRouter (03-component.puml).
 end note
 
 SHOW_LEGEND()

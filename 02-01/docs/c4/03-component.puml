@@ -8,12 +8,11 @@ System_Ext(cbr, "Сервис курсов ЦБ РФ", "cbr.ru/scripts/XML_daily
 System_Ext(meteo, "Сервис погоды open-meteo.com", "Геокодинг и текущая погода, без API-ключа")
 
 Container_Boundary(bot, "Процесс бота (Node.js ESM)") {
-    Component(entry, "index.mjs", "Точка входа", "Запускает HTTP-приложение бота или long polling")
+    Component(entry, "index.mjs", "Точка входа", "Запускает HTTP-сервер и регистрирует webhook через PUBLIC_URL")
 
     Boundary(presentation, "presentation/") {
-        Component(httpApp, "telegramHttpApp", "Hono", "Подключает webhook-роутер по /telegram, JSON 404 на остальные пути")
+        Component(httpApp, "HttpApp", "Hono", "Подключает webhook-роутер по /telegram, JSON 404 на остальные пути")
         Component(webhookRouter, "telegramWebhookRouter", "Hono router", "POST /telegram/webhook: проверка секрета, передача update в messageRouter")
-        Component(pollingServer, "telegramPollingServer", "Объект JavaScript", "deleteWebhook + getUpdates(offset), передача update в messageRouter")
         Component(presenters, "presenter'ы сценариев", "Объект JavaScript", "Тексты ответов из простых данных, без I/O")
     }
 
@@ -23,19 +22,19 @@ Container_Boundary(bot, "Процесс бота (Node.js ESM)") {
     }
 
     Boundary(adapters, "adapters/") {
-        Component(apiClient, "telegramApiClient", "fetch, JSON", "sendMessage; deleteWebhook и getUpdates для polling")
+        Component(apiClient, "telegramApiClient", "fetch, JSON", "sendMessage и setWebhook")
         Component(meteoClient, "weatherApiClient", "fetch, JSON", "Геокодинг и текущая погода open-meteo")
         Component(cbrClient, "cbrApiClient", "fetch, XML-парсер", "XML_daily.asp: курсы, номинал, дата; кросс-курс через RUB")
     }
 
-    Component(config, "token.mjs", "Конфигурация", "TELEGRAM_TOKEN и WEBHOOK_SECRET вне репозитория")
+    Component(config, "config.mjs", "Конфигурация", "Экспортирует объект config со значениями TELEGRAM_TOKEN, WEBHOOK_SECRET и PUBLIC_URL из process.env")
 }
 
 Rel(entry, httpApp, "Запускает HTTP-сервер")
-Rel(entry, pollingServer, "Альтернативно: long polling")
+Rel(entry, apiClient, "Регистрирует webhook через setWebhook()")
+Rel(entry, config, "Читает PUBLIC_URL")
 Rel(httpApp, webhookRouter, "Маршрутизирует /telegram/*")
 Rel(webhookRouter, messageRouter, "execute(update)")
-Rel(pollingServer, messageRouter, "execute(update)")
 Rel(messageRouter, useCases, "команда → сценарий")
 Rel(useCases, presenters, "текст ответа")
 Rel(useCases, apiClient, "sendMessage()")

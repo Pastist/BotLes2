@@ -4,8 +4,7 @@
   "description": "",
   "main": "src/index.mjs",
   "scripts": {
-    "start": "node --env-file-if-exists=.env src/index.mjs",
-    "start:polling": "node --env-file-if-exists=.env src/index.mjs polling",
+    "start": "node --env-file-if-exists=.env --env-file-if-exists=.env.local src/index.mjs",
     "tunnel": "clo publish http 3002 -n ping-pong-bot"
   },
   "license": "ISC",
@@ -14,6 +13,9 @@
   "dependencies": {
     "@hono/node-server": "^2.1.5",
     "hono": "^4.13.13"
+  },
+  "engines": {
+    "node": ">=22.9"
   }
 }
  
