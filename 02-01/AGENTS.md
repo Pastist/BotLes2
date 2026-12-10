@@ -29,18 +29,18 @@ These guidelines apply to `02-01` and its future development. It is intentionall
 
 ### adapters/
 
-- `adapters/telegram-api-client.mjs` — `telegramApiClient`: Telegram HTTP requests (`sendMessage`, `setWebhook`; `setWebhook` throws on HTTP or Bot API errors).
+- `adapters/telegram-api-client.mjs` — `telegramApiClient`: Telegram HTTP requests (`sendMessage`, `setWebhook`, `getUpdates`, `deleteWebhook`; `setWebhook` throws on HTTP or Bot API errors).
 - `adapters/cbr-api-client.mjs` — `cbrApiClient`: `XML_daily.asp` → `{ date, rate }` for a currency pair (`getRate(from, to)`); the `UNKNOWN_CURRENCY` error carries the rejected `currency`.
 - `adapters/weather-api-client.mjs` — `weatherApiClient`: city geocoding and current weather (`getCurrentWeather(city)`); the WMO code is translated to a Russian description inside the adapter; the `CITY_NOT_FOUND` error marks an unknown city.
 
-`index.mjs` is the entry point: `pnpm start` loads `.env` and `.env.local`, starts the webhook HTTP server on `PORT` (default 3002), and registers `${PUBLIC_URL}/telegram/webhook` with Telegram. `pnpm tunnel` (`clo publish http 3002 -n ping-pong-bot`) publishes the local port through cloudpub; set its public HTTPS URL as `PUBLIC_URL` without a trailing slash.
+`index.mjs` is the webhook entry point: `pnpm start` loads `.env` and `.env.local`, starts the HTTP server on `PORT` (default 3002) and registers `${PUBLIC_URL}/telegram/webhook` with Telegram. `pnpm dev` (`src/polling.mjs`) is the development entry point: it calls `deleteWebhook`, then loops over `getUpdates` and passes every update to `messageRouter`; it needs only `TELEGRAM_TOKEN`, and the two delivery modes are mutually exclusive. `pnpm tunnel` (`clo run`) starts the cloudpub agent for the already registered HTTP service; its public HTTPS URL has to match `PUBLIC_URL`.
 
 ## Dependencies
 
-- presentation imports `messageRouter`; the webhook router is the entry point into the application layer.
+- presentation imports `messageRouter`; the webhook router (production) and `src/polling.mjs` (development) are the entry points into the application layer.
 - `messageRouter` imports use cases and calls them with plain data objects.
 - use cases import adapters and their own presenter (see Dependency exception).
-- `telegramApiClient`, `telegramWebhookRouter` and `index.mjs` import the single `config` object from `config.mjs` and read the properties they need. The object is populated from environment variables; `pnpm start` loads `.env` and `.env.local`, or the variables can be provided by the process environment.
+- `telegramApiClient`, `telegramWebhookRouter`, `index.mjs` and `polling.mjs` import the single `config` object from `config.mjs` and read the properties they need. The object is populated from environment variables; `pnpm start` and `pnpm dev` load `.env` and `.env.local`, or the variables can be provided by the process environment.
 
 Do not introduce dependency inversion, interfaces, dependency injection or separate entity objects.
 
@@ -60,7 +60,7 @@ Do not introduce dependency inversion, interfaces, dependency injection or separ
 - Copy user-visible texts (greeting, format hints, error messages, default reply) verbatim from `docs/specs/*.md`; do not paraphrase them.
 - Handle external-service failures inside the use case with a user reply, not a thrown error (NFR-1, NFR-3). `cbrApiClient` reports an unknown currency as an error with `code: "UNKNOWN_CURRENCY"` and `currency`; `weatherApiClient` reports an unknown city as `code: "CITY_NOT_FOUND"`.
 - The echo reply and its 5-second delay are removed by FR-1.5; do not reintroduce them.
-- Secrets (`TELEGRAM_TOKEN`, `WEBHOOK_SECRET`) are supplied through `.env`, `.env.local`, or the process environment; env files are not committed (`.gitignore`). `src/config.mjs` exports one `config` object populated from `process.env` and must never contain literal secrets. `config.validate()` checks the required values and ensures `PUBLIC_URL` is a valid HTTPS base URL before the server starts; the webhook route also answers 500 if reached without a secret (fail closed, NFR-2).
+- Secrets (`TELEGRAM_TOKEN`, `WEBHOOK_SECRET`) are supplied through `.env`, `.env.local`, or the process environment; env files are not committed (`.gitignore`). `src/config.mjs` exports one `config` object populated from `process.env` and must never contain literal secrets. `config.validate()` checks the required values and ensures `PUBLIC_URL` is a valid HTTPS base URL before the server starts; the polling entry calls it with `{ requirePublicUrl: false }`, because long polling needs only `TELEGRAM_TOKEN`. The webhook route also answers 500 if reached without a secret (fail closed, NFR-2).
 
 ## Dependency exception
 

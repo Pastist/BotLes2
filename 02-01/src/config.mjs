@@ -6,8 +6,10 @@ export const config = {
   // Публичный HTTPS URL без завершающего слэша; /telegram/webhook добавляется в index.mjs.
   PUBLIC_URL: process.env.PUBLIC_URL,
 
-  validate() {
-    const requiredKeys = ["TELEGRAM_TOKEN", "WEBHOOK_SECRET", "PUBLIC_URL"];
+  validate({ requirePublicUrl = true } = {}) {
+    const requiredKeys = requirePublicUrl
+      ? ["TELEGRAM_TOKEN", "WEBHOOK_SECRET", "PUBLIC_URL"]
+      : ["TELEGRAM_TOKEN"];
     const missing = requiredKeys.filter(
       (key) => typeof config[key] !== "string" || !config[key].trim(),
     );
@@ -16,6 +18,11 @@ export const config = {
       throw new Error(
         `Missing config values (check environment variables, see .env.example): ${missing.join(", ")}`,
       );
+    }
+
+    // Long polling needs only the bot token; the webhook URL checks below are webhook-only.
+    if (!requirePublicUrl) {
+      return;
     }
 
     let publicUrl;

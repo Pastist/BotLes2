@@ -5,6 +5,7 @@
   "main": "src/index.mjs",
   "scripts": {
     "start": "node --env-file-if-exists=.env --env-file-if-exists=.env.local src/index.mjs",
+    "dev": "node --env-file-if-exists=.env --env-file-if-exists=.env.local src/polling.mjs",
     "tunnel": "clo run"
   },
   "license": "ISC",
