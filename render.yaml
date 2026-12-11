@@ -1,0 +1,28 @@
+# Render Blueprint (infrastructure as code).
+# Docs: https://render.com/docs/blueprint-spec
+# Deploy: Render Dashboard -> New -> Blueprint -> pick this repo.
+# Render reads render.yaml from the repo root by default.
+services:
+  - type: web
+    name: botles2 # also the default subdomain: https://botles2.onrender.com
+    runtime: node
+    plan: free # replace with 0.5c-512mb / 1c-2g to remove the free-instance limits
+    rootDir: 02-01 # package.json and pnpm-lock.yaml live in this subdirectory
+    buildCommand: corepack enable && pnpm install --frozen-lockfile
+    startCommand: pnpm start # runs node src/index.mjs; PORT is provided by Render
+    envVars:
+      # Corepack ships with Node.js < 25, so the Node version is pinned on purpose.
+      - key: NODE_VERSION
+        value: 24.24.0
+      # Never prompt for confirmation when corepack downloads the pinned pnpm.
+      - key: COREPACK_ENABLE_DOWNLOAD_PROMPT
+        value: "0"
+      # sync: false -> the value is entered in the Render Dashboard and never committed.
+      - key: TELEGRAM_TOKEN
+        sync: false
+      - key: WEBHOOK_SECRET
+        sync: false
+      # Public HTTPS base URL of this service, no trailing slash (e.g. https://botles2.onrender.com).
+      # src/index.mjs appends /telegram/webhook and registers that URL with Telegram.
+      - key: PUBLIC_URL
+        sync: false
