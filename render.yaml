@@ -11,7 +11,7 @@ services:
     # pnpm is not shimmed into /usr/bin: that path is read-only on Render (EROFS);
     # corepack caches the pinned pnpm in $HOME/.cache/node/corepack instead.
     buildCommand: pnpm install --frozen-lockfile
-    startCommand: node src/index.mjs # PORT is provided by Render; skip pnpm on boot for a faster cold start
+    startCommand: node --env-file=/etc/secrets/.env src/index.mjs # PORT is provided by Render; skip pnpm on boot for a faster cold start
     envVars:
       # Corepack ships with Node.js < 25, so the Node version is pinned on purpose.
       - key: NODE_VERSION
