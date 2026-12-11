@@ -12,8 +12,8 @@ These guidelines apply to `02-01` and its future development. It is intentionall
 
 ### presentation/
 
-- `presentation/http-app.mjs` — `HttpApp`: HTTP application; mounts the webhook router under `/telegram` and answers JSON 404 on other paths.
-- `presentation/telegram-webhook-router.mjs` — `telegramWebhookRouter`: `POST /telegram/webhook`; checks the secret token, parses JSON, calls `messageRouter.execute(update)` and always answers 200 (NFR-1); a wrong secret gets 401 (NFR-2).
+- `presentation/http-app.mjs` — `HttpApp`: HTTP application; answers `GET /health` with `{ ok: true }` (liveness probe for Render and keep-alive pingers, no secrets), mounts the webhook router under `/telegram` and answers JSON 404 on other paths.
+- `presentation/telegram-webhook-router.mjs` — `telegramWebhookRouter`: `POST /telegram/webhook`; checks the secret token, parses JSON, acknowledges without handling an `update_id` already seen in the last 10 minutes (Telegram redelivers an update when an earlier attempt times out), calls `messageRouter.execute(update)` and always answers 200 (NFR-1); a wrong secret gets 401 (NFR-2).
 - `presentation/convert-currency-presenter.mjs` — `convertCurrencyPresenter`: `converted`, `unknownCurrency`, `ratesUnavailable`, `invalidRequest`.
 - `presentation/get-weather-presenter.mjs` — `getWeatherPresenter`: `weather`, `cityMissing`, `cityNotFound`, `weatherUnavailable`.
 - `presentation/start-greeting-presenter.mjs` — `startGreetingPresenter`: `greeting`.
@@ -33,7 +33,7 @@ These guidelines apply to `02-01` and its future development. It is intentionall
 - `adapters/cbr-api-client.mjs` — `cbrApiClient`: `XML_daily.asp` → `{ date, rate }` for a currency pair (`getRate(from, to)`); the `UNKNOWN_CURRENCY` error carries the rejected `currency`.
 - `adapters/weather-api-client.mjs` — `weatherApiClient`: city geocoding and current weather (`getCurrentWeather(city)`); the WMO code is translated to a Russian description inside the adapter; the `CITY_NOT_FOUND` error marks an unknown city.
 
-`index.mjs` is the webhook entry point: `pnpm start` loads `.env` and `.env.local`, starts the HTTP server on `PORT` (default 3002) and registers `${PUBLIC_URL}/telegram/webhook` with Telegram. `pnpm dev` (`src/polling.mjs`) is the development entry point: it calls `deleteWebhook`, then loops over `getUpdates` and passes every update to `messageRouter`; it needs only `TELEGRAM_TOKEN`, and the two delivery modes are mutually exclusive. `pnpm tunnel` (`clo run`) starts the cloudpub agent for the already registered HTTP service; its public HTTPS URL has to match `PUBLIC_URL`.
+`index.mjs` is the webhook entry point: `pnpm start` loads `.env` and `.env.local`, starts the HTTP server on `PORT` (default 3002) and registers `${PUBLIC_URL}/telegram/webhook` with Telegram; a failed `setWebhook` is only logged and the listener keeps serving, because Telegram retries undelivered updates and the next boot re-registers the webhook (on Render the start command is `node src/index.mjs`: there are no `.env` files there and the variables come from the service environment). `pnpm dev` (`src/polling.mjs`) is the development entry point: it calls `deleteWebhook`, then loops over `getUpdates` and passes every update to `messageRouter`; it needs only `TELEGRAM_TOKEN`, and the two delivery modes are mutually exclusive. `pnpm tunnel` (`clo run`) starts the cloudpub agent for the already registered HTTP service; its public HTTPS URL has to match `PUBLIC_URL`.
 
 ## Dependencies
 
