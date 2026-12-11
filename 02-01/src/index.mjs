@@ -5,6 +5,9 @@ import { config } from "./config.mjs";
 
 config.validate();
 
+// Which bot is running: dev or prod (see .env.dev / .env.prod and AGENTS.md).
+console.log(`Bot environment: ${config.BOT_ENV ?? "unknown"}`);
+
 const port = Number(process.env.PORT || 3002);
 const webhookUrl = `${config.PUBLIC_URL}/telegram/webhook`;
 

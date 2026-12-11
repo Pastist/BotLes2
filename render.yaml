@@ -13,6 +13,9 @@ services:
     buildCommand: pnpm install --frozen-lockfile
     startCommand: node --env-file=/etc/secrets/.env src/index.mjs # PORT is provided by Render; skip pnpm on boot for a faster cold start
     envVars:
+      # Printed at startup as "Bot environment: prod".
+      - key: BOT_ENV
+        value: prod
       # Corepack ships with Node.js < 25, so the Node version is pinned on purpose.
       - key: NODE_VERSION
         value: 24.24.0

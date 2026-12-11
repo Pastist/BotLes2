@@ -6,6 +6,9 @@ import { config } from "./config.mjs";
 // Polling removes the webhook, so the two modes are mutually exclusive.
 config.validate({ requirePublicUrl: false });
 
+// Which bot is running: dev or prod (see .env.dev / .env.prod and AGENTS.md).
+console.log(`Bot environment: ${config.BOT_ENV ?? "unknown"}`);
+
 const polling = {
   offset: 0,
   pollDelayMs: 1000,

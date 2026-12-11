@@ -1,4 +1,6 @@
 export const config = {
+  // Метка окружения (dev или prod) — только для логов, в validate не участвует.
+  BOT_ENV: process.env.BOT_ENV,
   // Токен бота для запросов к Telegram Bot API.
   TELEGRAM_TOKEN: process.env.TELEGRAM_TOKEN,
   // Секрет для проверки заголовка X-Telegram-Bot-Api-Secret-Token.

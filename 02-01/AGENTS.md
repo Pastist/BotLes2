@@ -33,14 +33,14 @@ These guidelines apply to `02-01` and its future development. It is intentionall
 - `adapters/cbr-api-client.mjs` — `cbrApiClient`: `XML_daily.asp` → `{ date, rate }` for a currency pair (`getRate(from, to)`); the `UNKNOWN_CURRENCY` error carries the rejected `currency`.
 - `adapters/weather-api-client.mjs` — `weatherApiClient`: city geocoding and current weather (`getCurrentWeather(city)`); the WMO code is translated to a Russian description inside the adapter; the `CITY_NOT_FOUND` error marks an unknown city.
 
-`index.mjs` is the webhook entry point: `pnpm start` loads `.env` and `.env.local`, starts the HTTP server on `PORT` (default 3002) and registers `${PUBLIC_URL}/telegram/webhook` with Telegram; a failed `setWebhook` is only logged and the listener keeps serving, because Telegram retries undelivered updates and the next boot re-registers the webhook (on Render the start command is `node src/index.mjs`: there are no `.env` files there and the variables come from the service environment). `pnpm dev` (`src/polling.mjs`) is the development entry point: it calls `deleteWebhook`, then loops over `getUpdates` and passes every update to `messageRouter`; it needs only `TELEGRAM_TOKEN`, and the two delivery modes are mutually exclusive. `pnpm tunnel` (`clo run`) starts the cloudpub agent for the already registered HTTP service; its public HTTPS URL has to match `PUBLIC_URL`.
+`index.mjs` is the webhook entry point: `pnpm start` loads `.env.dev`, starts the HTTP server on `PORT` (default 3002) and registers `${PUBLIC_URL}/telegram/webhook` with Telegram; a failed `setWebhook` is only logged and the listener keeps serving, because Telegram retries undelivered updates and the next boot re-registers the webhook (on Render the start command is `node src/index.mjs`: there are no `.env` files there and the variables come from the service environment). `pnpm dev` (`src/polling.mjs`) is the development entry point: it calls `deleteWebhook`, then loops over `getUpdates` and passes every update to `messageRouter`; it needs only `TELEGRAM_TOKEN`, and the two delivery modes are mutually exclusive. `pnpm tunnel` (`clo run`) starts the cloudpub agent for the already registered HTTP service; its public HTTPS URL has to match `PUBLIC_URL`.
 
 ## Dependencies
 
 - presentation imports `messageRouter`; the webhook router (production) and `src/polling.mjs` (development) are the entry points into the application layer.
 - `messageRouter` imports use cases and calls them with plain data objects.
 - use cases import adapters and their own presenter (see Dependency exception).
-- `telegramApiClient`, `telegramWebhookRouter`, `index.mjs` and `polling.mjs` import the single `config` object from `config.mjs` and read the properties they need. The object is populated from environment variables; `pnpm start` and `pnpm dev` load `.env` and `.env.local`, or the variables can be provided by the process environment.
+- `telegramApiClient`, `telegramWebhookRouter`, `index.mjs` and `polling.mjs` import the single `config` object from `config.mjs` and read the properties they need. The object is populated from environment variables; `pnpm start` and `pnpm dev` load `.env.dev`, `pnpm start:prod` and `pnpm poll:prod` load `.env.prod` (see Environments), or the variables can be provided by the process environment.
 
 Do not introduce dependency inversion, interfaces, dependency injection or separate entity objects.
 
@@ -60,12 +60,20 @@ Do not introduce dependency inversion, interfaces, dependency injection or separ
 - Copy user-visible texts (greeting, format hints, error messages, default reply) verbatim from `docs/specs/*.md`; do not paraphrase them.
 - Handle external-service failures inside the use case with a user reply, not a thrown error (NFR-1, NFR-3). `cbrApiClient` reports an unknown currency as an error with `code: "UNKNOWN_CURRENCY"` and `currency`; `weatherApiClient` reports an unknown city as `code: "CITY_NOT_FOUND"`.
 - The echo reply and its 5-second delay are removed by FR-1.5; do not reintroduce them.
-- Secrets (`TELEGRAM_TOKEN`, `WEBHOOK_SECRET`) are supplied through `.env`, `.env.local`, or the process environment; env files are not committed (`.gitignore`). `src/config.mjs` exports one `config` object populated from `process.env` and must never contain literal secrets. `config.validate()` checks the required values and ensures `PUBLIC_URL` is a valid HTTPS base URL before the server starts; the polling entry calls it with `{ requirePublicUrl: false }`, because long polling needs only `TELEGRAM_TOKEN`. The webhook route also answers 500 if reached without a secret (fail closed, NFR-2).
+- Secrets (`TELEGRAM_TOKEN`, `WEBHOOK_SECRET`) are supplied through `.env.dev` / `.env.prod` or the process environment; env files are not committed (`.gitignore`). `src/config.mjs` exports one `config` object populated from `process.env` and must never contain literal secrets. `config.validate()` checks the required values and ensures `PUBLIC_URL` is a valid HTTPS base URL before the server starts; the polling entry calls it with `{ requirePublicUrl: false }`, because long polling needs only `TELEGRAM_TOKEN`. The webhook route also answers 500 if reached without a secret (fail closed, NFR-2).
 
 ## Dependency exception
 
 - `application/` must not import from `presentation/`, with one temporary exception: a use case imports **its own** presenter.
 - The exception disappears when presenters become ports (see Planned evolution). Until then the presenter stays free of I/O and business decisions, so the move is mechanical.
+
+## Environments (dev and prod bots)
+
+- Two bots with different tokens: a development bot and a production bot. Their updates and webhooks are independent, so a local run of one never steals updates from the other.
+- `.env.dev` (development bot): `pnpm dev` runs long polling locally and needs only `TELEGRAM_TOKEN`; `pnpm start` serves the webhook locally with the tunnel `PUBLIC_URL` and its `WEBHOOK_SECRET`.
+- `.env.prod` (production bot): `PUBLIC_URL` is the Render service URL, so `pnpm start:prod` is a local smoke test that leaves the Render webhook in place. **Never** run `pnpm poll:prod`, and never run `pnpm start:prod` with a tunnel `PUBLIC_URL`, while the Render service is live: polling calls `deleteWebhook`, and a tunnel URL moves the deliveries to the local machine, silencing the bot.
+- Render reads the same values from the service environment (Dashboard -> Environment), not from these files.
+- Every entry point prints `Bot environment: <BOT_ENV>` from `config.BOT_ENV`, so the loaded file is visible in the console.
 
 ## Planned evolution
 
