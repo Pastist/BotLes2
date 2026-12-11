@@ -13,6 +13,8 @@ const webhookUrl = `${config.PUBLIC_URL}/telegram/webhook`;
 
 serve({ fetch: HttpApp.fetch, port }, async (info) => {
   console.log(`Server is listening on http://localhost:${info.port}`);
+  // Printed before the call so a wrong PUBLIC_URL (e.g. a tunnel URL in production) is visible in the logs.
+  console.log("Registering webhook:", webhookUrl);
 
   try {
     const result = await telegramApiClient.setWebhook(webhookUrl);
