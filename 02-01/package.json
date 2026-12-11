@@ -10,7 +10,7 @@
   },
   "license": "ISC",
   "type": "module",
-  "packageManager": "pnpm@12.26.0",
+  "packageManager": "pnpm@12.18.0+sha224.77d1b9029b6ee82f599e17d5154a38beb707a6c5acbac9f985932b8a",
   "dependencies": {
     "@hono/node-server": "^2.1.5",
     "hono": "^4.13.13"
