@@ -8,8 +8,10 @@ services:
     runtime: node
     plan: free # replace with 0.5c-512mb / 1c-2g to remove the free-instance limits
     rootDir: 02-01 # package.json and pnpm-lock.yaml live in this subdirectory
-    buildCommand: corepack enable && pnpm install --frozen-lockfile
-    startCommand: pnpm start # runs node src/index.mjs; PORT is provided by Render
+    # `corepack enable` is not used: it writes shims into /usr/bin, which is read-only on Render (EROFS).
+    # `corepack pnpm` only caches pnpm in $HOME/.cache/node/corepack.
+    buildCommand: corepack pnpm install --frozen-lockfile
+    startCommand: node src/index.mjs # PORT is provided by Render; skip pnpm on boot for a faster cold start
     envVars:
       # Corepack ships with Node.js < 25, so the Node version is pinned on purpose.
       - key: NODE_VERSION
