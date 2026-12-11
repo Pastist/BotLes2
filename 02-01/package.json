@@ -6,8 +6,8 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env.dev src/index.mjs",
     "dev": "node --env-file-if-exists=.env.dev src/polling.mjs",
-    "start:prod": "node --env-file-if-exists=.env.prod src/index.mjs",
-    "poll:prod": "node --env-file-if-exists=.env.prod src/polling.mjs",
+    "start:prod": "node --env-file-if-exists=.env. src/index.mjs",
+    "poll:prod": "node --env-file-if-exists=.env. src/polling.mjs",
     "tunnel": "clo run"
   },
   "license": "ISC",
