@@ -17,6 +17,8 @@ export const getWeatherUseCase = {
     } catch (error) {
       if (error.code === "CITY_NOT_FOUND") {
         text = getWeatherPresenter.cityNotFound(city);
+      } else if (error.code === "WEATHER_QUOTA") {
+        text = getWeatherPresenter.quotaExceeded();
       } else {
         console.error("getWeatherUseCase: weather request failed:", error.message);
         text = getWeatherPresenter.weatherUnavailable();

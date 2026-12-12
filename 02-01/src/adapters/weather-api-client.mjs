@@ -23,6 +23,14 @@ export const weatherApiClient = {
     const response = await fetch(url, {
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
+
+    // The provider rate limit is a separate case: the city itself may be valid.
+    if (response.status === 429) {
+      const error = new Error("WeatherAPI rate limit exceeded");
+      error.code = "WEATHER_QUOTA";
+      throw error;
+    }
+
     const data = await response.json().catch(() => null);
     const apiError = data?.error;
 

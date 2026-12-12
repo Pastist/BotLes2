@@ -29,6 +29,13 @@ console.log(`WEBHOOK_SECRET: ${config.WEBHOOK_SECRET_SOURCE}`);
 const port = Number(process.env.PORT || 3002);
 const webhookUrl = `${config.PUBLIC_URL}/telegram/webhook`;
 
+// Commands for the Telegram menu button and "/" autocomplete.
+const BOT_COMMANDS = [
+  { command: "start", description: "Приветствие и список команд" },
+  { command: "convert", description: "Конвертация валют" },
+  { command: "weather", description: "Погода сейчас в городе" },
+];
+
 // Render routes public traffic only to 0.0.0.0; an explicit hostname keeps the bind predictable.
 serve({ fetch: HttpApp.fetch, port, hostname: "0.0.0.0" }, async (info) => {
   console.log(`Server is listening on http://localhost:${info.port}`);
@@ -42,6 +49,13 @@ serve({ fetch: HttpApp.fetch, port, hostname: "0.0.0.0" }, async (info) => {
     // Keep the listener up: Telegram retries undelivered updates, and the next boot
     // re-registers the webhook instead of leaving the service in a restart loop.
     console.error("setWebhook failed; keeping the server up:", error.message);
+  }
+
+  // The menu is not critical for replies: log the failure and keep the old menu.
+  try {
+    console.log("setMyCommands:", await telegramApiClient.setMyCommands(BOT_COMMANDS));
+  } catch (error) {
+    console.error("setMyCommands failed; keeping the current menu:", error.message);
   }
 });
 

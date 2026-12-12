@@ -17,6 +17,10 @@ export const getWeatherPresenter = {
     return `❌ Не нашёл город «${city}».\n${this.formatHint}`;
   },
 
+  quotaExceeded() {
+    return "⚠️ Сервис погоды ограничил частоту запросов, попробуй через минуту.";
+  },
+
   weatherUnavailable() {
     return "⚠️ Сервис погоды сейчас недоступен, попробуй позже.";
   },

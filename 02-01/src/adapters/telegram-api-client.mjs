@@ -1,5 +1,8 @@
 import { config } from "../config.mjs";
 
+// A hung Bot API request must not stall the webhook handler or the polling loop.
+const REQUEST_TIMEOUT_MS = 5000;
+
 export const telegramApiClient = {
   baseUrl: `https://api.telegram.org/bot${config.TELEGRAM_TOKEN}`,
 
@@ -7,6 +10,8 @@ export const telegramApiClient = {
     try {
       const response = await fetch(
         `${this.baseUrl}/getUpdates?offset=${offset}&timeout=${timeoutSec}`,
+        // Long polling itself waits timeoutSec, so the request timeout must be larger.
+        { signal: AbortSignal.timeout((timeoutSec + 5) * 1000) },
       );
       const data = await response.json();
       return data.ok ? data.result : [];
@@ -22,6 +27,7 @@ export const telegramApiClient = {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ chat_id: chatId, text }),
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
 
       if (!response.ok) {
@@ -33,8 +39,28 @@ export const telegramApiClient = {
   },
 
   async deleteWebhook() {
-    const response = await fetch(`${this.baseUrl}/deleteWebhook`);
+    const response = await fetch(`${this.baseUrl}/deleteWebhook`, {
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
     return response.json();
+  },
+
+  // Registers the command list for the Telegram menu button and "/" autocomplete.
+  async setMyCommands(commands) {
+    const response = await fetch(`${this.baseUrl}/setMyCommands`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ commands }),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+
+    const result = await response.json();
+    // Telegram can return HTTP 200 with an API-level error in `ok`.
+    if (!response.ok || !result.ok) {
+      throw new Error(`Telegram setMyCommands failed: ${result.description || `HTTP ${response.status}`}`);
+    }
+
+    return result;
   },
 
   async setWebhook(url) {
@@ -42,6 +68,7 @@ export const telegramApiClient = {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ url, secret_token: config.WEBHOOK_SECRET }),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
 
     // Check HTTP status before parsing the Bot API response.
