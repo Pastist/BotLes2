@@ -7,13 +7,14 @@ Person(user, "Пользователь Telegram", "Пишет боту кома�
 System(bot, "Telegram Bot", "Приветствует по /start, конвертирует валюты по /convert, показывает погоду по /weather и подсказывает команды на любой другой запрос")
 System_Ext(telegram, "Платформа Telegram", "Telegram-клиент и Bot API (api.telegram.org)")
 System_Ext(cbr, "Сервис курсов ЦБ РФ", "Официальные курсы валют: cbr.ru/scripts/XML_daily.asp")
-System_Ext(meteo, "Сервис погоды open-meteo.com", "Геокодинг города и текущая погода; API-ключ не требуется")
+System_Ext(weatherApi, "WeatherAPI.com", "Текущая погода: api.weatherapi.com")
 
 Rel(user, telegram, "Отправляет команды и читает ответы", "Telegram-клиент")
-Rel(telegram, bot, "Доставляет обновления на webhook", "HTTPS/JSON, секретный токен")
+Rel(telegram, bot, "Доставляет обновления в production", "HTTPS/JSON webhook")
+Rel(bot, telegram, "Запрашивает обновления в локальной разработке", "HTTPS/JSON long polling")
 Rel(bot, telegram, "Отправляет ответы", "HTTPS/JSON: sendMessage")
 Rel(bot, cbr, "Запрашивает официальные курсы валют", "HTTPS: GET /scripts/XML_daily.asp, XML")
-Rel(bot, meteo, "Геокодит город и запрашивает текущую погоду", "HTTPS/JSON: /v1/search, /v1/forecast")
+Rel(bot, weatherApi, "Запрашивает текущую погоду по городу", "HTTPS/JSON: GET /v1/current.json")
 
 note right of bot
   **Пользовательские сценарии**

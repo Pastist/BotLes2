@@ -1,28 +1,29 @@
 @startuml 02-container
 !include <C4/C4_Container>
 
-title Container Diagram — Telegram Bot: валюты и погода
+title Container Diagram — Telegram Bot: Production на Render.com
 
 Person(user, "Пользователь Telegram", "Пишет боту команды в чате")
 
 System_Ext(telegram, "Платформа Telegram", "Telegram-клиент и Bot API (api.telegram.org)")
 System_Ext(cbr, "Сервис курсов ЦБ РФ", "Официальные курсы валют: cbr.ru/scripts/XML_daily.asp")
-System_Ext(meteo, "Сервис погоды open-meteo.com", "Геокодинг и текущая погода, без API-ключа")
+System_Ext(weatherApi, "WeatherAPI.com", "Текущая погода: api.weatherapi.com")
 
-System_Boundary(bot, "Telegram Bot") {
-    Container(app, "Процесс бота", "Node.js ESM, Hono", "Принимает webhook, проверяет секретный токен, передаёт update в messageRouter и отправляет ответы через Bot API")
+System_Boundary(bot, "Telegram Bot — Production") {
+    Container(app, "Веб-приложение бота", "Node.js ESM, Hono", "Работает как Render Web Service; принимает webhook, маршрутизирует команды и отправляет ответы")
 }
 
 Rel(user, telegram, "Отправляет команды и читает ответы", "Telegram-клиент")
 Rel(telegram, app, "POST /telegram/webhook", "HTTPS/JSON + X-Telegram-Bot-Api-Secret-Token")
 Rel(app, telegram, "Ответы пользователю", "HTTPS/JSON: sendMessage")
 Rel(app, cbr, "Запрашивает курсы валют", "HTTPS: GET /scripts/XML_daily.asp, XML")
-Rel(app, meteo, "Геокодинг и запрос погоды", "HTTPS/JSON: /v1/search, /v1/forecast")
+Rel(app, weatherApi, "Запрашивает текущую погоду", "HTTPS/JSON: GET /v1/current.json")
 
 note right of app
-  Режим доставки — webhook
+  Production размещён на Render.com.
+  Telegram доставляет обновления через webhook
   с проверкой секретного токена (NFR-2).
-  Маршрутизация команд — в messageRouter (FR-1),
+  Маршрутизация команд — в messageRouter (FR-1);
   тексты ответов формируют presenter'ы сценариев.
 end note
 

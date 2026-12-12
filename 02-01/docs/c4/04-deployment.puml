@@ -1,46 +1,32 @@
 @startuml 04-deployment
 !include <C4/C4_Deployment>
 
-title Deployment Diagram — Telegram Bot: валюты и погода
+title Deployment Diagram — Production — Render.com
 
 Person(user, "Пользователь Telegram", "Пользуется Telegram-клиентом")
 
 System_Ext(telegram, "Платформа Telegram", "Telegram Bot API (api.telegram.org)")
 System_Ext(cbr, "Сервис курсов ЦБ РФ", "cbr.ru/scripts/XML_daily.asp")
-System_Ext(meteo, "Сервис погоды open-meteo.com", "Геокодинг и текущая погода")
+System_Ext(weatherApi, "WeatherAPI.com", "api.weatherapi.com")
 
-Deployment_Node(tunnel, "HTTPS-туннель", "pnpm tunnel (clo publish http 3002)", "Публичный HTTPS-адрес для webhook")
-
-note right of tunnel
-  Для локальной разработки `pnpm tunnel`
-  публикует порт 3002. Укажите полученный
-  HTTPS URL в PUBLIC_URL без завершающего
-  слэша; приложение регистрирует webhook при старте.
-end note
-
-Deployment_Node(host, "Хост приложения", "Windows", "Запуск через pnpm start") {
-    Deployment_Node(node, "Процесс Node.js", "node --env-file-if-exists=.env --env-file-if-exists=.env.local src/index.mjs", "ES-модули приложения") {
-        Container(bot, "Telegram Bot", "Node.js, Hono", "Принимает webhook, проверяет секретный токен, выполняет сценарии и отправляет ответы")
+Deployment_Node(render, "Render.com", "Cloud PaaS") {
+    Deployment_Node(service, "botles2", "Render Web Service, Node.js 24", "rootDir: 02-01") {
+        Container(bot, "Telegram Bot", "Node.js ESM, Hono", "Принимает webhook, выполняет сценарии и отправляет ответы")
     }
-
-    note right of bot
-      TELEGRAM_TOKEN, WEBHOOK_SECRET и PUBLIC_URL
-      читаются из .env/.env.local или окружения
-      через src/config.mjs; env-файлы не коммитятся.
-      До запуска сервера проверяются обязательные
-      переменные и HTTPS URL. При отсутствии
-      WEBHOOK_SECRET webhook отвечает 500
-      (fail closed). PORT задаёт порт сервера.
-    end note
 }
 
 Rel(user, telegram, "Отправляет команды и читает ответы", "Telegram-клиент")
-Rel(telegram, tunnel, "POST /telegram/webhook", "HTTPS/JSON + секретный токен")
-Rel(tunnel, bot, "Проксирует на localhost:3002")
-Rel(bot, telegram, "sendMessage", "HTTPS/JSON")
-Rel(bot, cbr, "XML_daily.asp", "HTTPS, XML")
-Rel(bot, meteo, "Геокодинг и прогноз", "HTTPS/JSON")
+Rel(telegram, bot, "POST /telegram/webhook", "HTTPS/JSON + секретный токен")
+Rel(bot, telegram, "Отправляет ответы", "HTTPS/JSON: sendMessage")
+Rel(bot, cbr, "Запрашивает курсы валют", "HTTPS: GET /scripts/XML_daily.asp, XML")
+Rel(bot, weatherApi, "Запрашивает текущую погоду", "HTTPS/JSON: GET /v1/current.json")
+
+note right of service
+  Render собирает и запускает production-сервис
+  из каталога 02-01.
+  В production обновления Telegram доставляются
+  через webhook; локальный polling здесь не используется.
+end note
 
 SHOW_LEGEND()
 @enduml
-

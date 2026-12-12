@@ -12,7 +12,6 @@ Container_Boundary(bot, "Процесс бота (Node.js ESM)") {
     Component(convertPresenter, "convertCurrencyPresenter", "Объект JavaScript", "FR-3.1: тексты и форматирование чисел")
     Component(apiClient, "telegramApiClient", "fetch, JSON", "sendMessage")
     Component(cbrClient, "cbrApiClient", "fetch, XML-парсер", "getRate(from, to) → { date, rate }")
-    Component(config, "config.mjs", "Конфигурация", "Экспортирует объект config с TELEGRAM_TOKEN и WEBHOOK_SECRET из process.env")
 }
 
 Rel(messageRouter, convertUseCase, "«/convert» { amount, from, to }")
@@ -21,7 +20,6 @@ Rel(cbrClient, cbr, "GET /scripts/XML_daily.asp", "HTTPS, XML")
 Rel(convertUseCase, convertPresenter, "converted / unknownCurrency / ratesUnavailable / invalidRequest")
 Rel(convertUseCase, apiClient, "sendMessage(text)")
 Rel(apiClient, telegram, "HTTPS/JSON")
-Rel(apiClient, config, "TELEGRAM_TOKEN")
 
 note right of convertUseCase
   **Ошибки (FR-3)**
