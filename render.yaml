@@ -15,7 +15,7 @@ services:
     # A plain `--env-file` exits with code 9 when that file is missing or named differently,
     # which killed the service before the listener started; `--env-file-if-exists` keeps it alive.
     # Variables from the Dashboard still take precedence over the file when both are present.
-    startCommand: node --env-file=/etc/secrets/.env src/index.mjs # PORT is provided by Render; skip pnpm on boot for a faster cold start
+    startCommand: node --env-file-if-exists=/etc/secrets/.env src/index.mjs # PORT is provided by Render; skip pnpm on boot for a faster cold start
     envVars:
       # Corepack ships with Node.js < 25, so the Node version is pinned on purpose.
       - key: NODE_VERSION

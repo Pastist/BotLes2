@@ -23,7 +23,8 @@ const derivedWebhookSecret = telegramToken
 
 export const config = {
   // Метка окружения (dev или prod) — только для логов, в validate не участвует.
-  BOT_ENV: readEnv("BOT_ENV") || undefined,
+  // Render всегда выставляет RENDER=true, поэтому лог остаётся осмысленным и без BOT_ENV.
+  BOT_ENV: readEnv("BOT_ENV") || (readEnv("RENDER") ? "prod" : "dev"),
   // Токен бота для запросов к Telegram Bot API.
   TELEGRAM_TOKEN: telegramToken,
   // Секрет для проверки заголовка X-Telegram-Bot-Api-Secret-Token.
