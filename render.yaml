@@ -11,7 +11,11 @@ services:
     # pnpm is not shimmed into /usr/bin: that path is read-only on Render (EROFS);
     # corepack caches the pinned pnpm in $HOME/.cache/node/corepack instead.
     buildCommand: pnpm install --frozen-lockfile
-    startCommand: node --env-file=/etc/secrets/.env src/index.mjs # PORT is provided by Render; skip pnpm on boot for a faster cold start
+    # Secret Files added in Dashboard -> Environment are mounted at /etc/secrets/<filename>.
+    # A plain `--env-file` exits with code 9 when that file is missing or named differently,
+    # which killed the service before the listener started; `--env-file-if-exists` keeps it alive.
+    # Variables from the Dashboard still take precedence over the file when both are present.
+    startCommand: node --env-file-if-exists=/etc/secrets/.env src/index.mjs # PORT is provided by Render; skip pnpm on boot for a faster cold start
     envVars:
       # Printed at startup as "Bot environment: prod".
       - key: BOT_ENV
@@ -25,9 +29,9 @@ services:
       # sync: false -> the value is entered in the Render Dashboard and never committed.
       - key: TELEGRAM_TOKEN
         sync: false
+      # Optional: when it is missing, src/config.mjs derives a stable secret from TELEGRAM_TOKEN.
       - key: WEBHOOK_SECRET
         sync: false
-      # Public HTTPS base URL of this service, no trailing slash (e.g. https://botles2.onrender.com).
-      # src/index.mjs appends /telegram/webhook and registers that URL with Telegram.
-      - key: PUBLIC_URL
-        sync: false
+      # PUBLIC_URL is not declared on purpose: Render sets RENDER_EXTERNAL_URL
+      # (https://<service>.onrender.com) and src/config.mjs falls back to it; src/index.mjs
+      # appends /telegram/webhook. Set PUBLIC_URL only to override it (custom domain, tunnel).
