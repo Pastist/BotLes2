@@ -15,7 +15,7 @@ try {
   process.exit(1);
 }
 
-// Which bot is running: dev or prod (see .env.dev / .env.prod and AGENTS.md).
+// Local runs default to dev; Render defaults to prod (see AGENTS.md).
 console.log(`Bot environment: ${config.BOT_ENV ?? "unknown"}`);
 // Render Secret Files exist only at runtime and only when one was uploaded, so the log
 // states what the container actually sees before the first Telegram call.

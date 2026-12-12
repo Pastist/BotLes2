@@ -11,7 +11,7 @@ Container_Boundary(bot, "Процесс бота (Node.js ESM)") {
     Component(convertUseCase, "convertCurrencyUseCase", "Use case", "FR-3: валидация входа и выбор ответа")
     Component(convertPresenter, "convertCurrencyPresenter", "Объект JavaScript", "FR-3.1: тексты и форматирование чисел")
     Component(apiClient, "telegramApiClient", "fetch, JSON", "sendMessage")
-    Component(cbrClient, "cbrApiClient", "fetch, XML-парсер", "getRate(from, to) → { date, rate }")
+    Component(cbrClient, "cbrApiClient", "fetch, разбор XML", "getRate(from, to) → { date, rate }")
 }
 
 Rel(messageRouter, convertUseCase, "«/convert» { amount, from, to }")

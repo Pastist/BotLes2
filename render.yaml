@@ -16,8 +16,6 @@ services:
       ignoredPaths:
         - 02-01/docs/**
         - 02-01/AGENTS.md
-        # страховка на случай, если Render считает пути от rootDir:
-        - docs/**
     envVars:
       - key: COREPACK_ENABLE_DOWNLOAD_PROMPT
         value: "0"

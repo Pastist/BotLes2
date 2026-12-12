@@ -31,16 +31,16 @@ These guidelines apply to `02-01` and its future development. It is intentionall
 
 - `adapters/telegram-api-client.mjs` — `telegramApiClient`: Telegram HTTP requests (`sendMessage`, `setWebhook`, `getUpdates`, `deleteWebhook`; `setWebhook` throws on HTTP or Bot API errors).
 - `adapters/cbr-api-client.mjs` — `cbrApiClient`: `XML_daily.asp` → `{ date, rate }` for a currency pair (`getRate(from, to)`); the `UNKNOWN_CURRENCY` error carries the rejected `currency`.
-- `adapters/weather-api-client.mjs` — `weatherApiClient`: city geocoding and current weather (`getCurrentWeather(city)`); the WMO code is translated to a Russian description inside the adapter; the `CITY_NOT_FOUND` error marks an unknown city.
+- `adapters/weather-api-client.mjs` — `weatherApiClient`: calls WeatherAPI.com `current.json` with the city and `lang=ru`; reads the returned location and current conditions. `WEATHER_API_KEY` is required for `/weather`; API error code `1006` becomes `CITY_NOT_FOUND`.
 
-`index.mjs` is the webhook entry point: `pnpm start` loads `.env.dev`, starts the HTTP server on `PORT` (default 3002) and registers `${PUBLIC_URL}/telegram/webhook` with Telegram; a failed `setWebhook` is only logged and the listener keeps serving, because Telegram retries undelivered updates and the next boot re-registers the webhook (on Render the start command is `node src/index.mjs`: there are no `.env` files there and the variables come from the service environment). `pnpm dev` (`src/polling.mjs`) is the development entry point: it calls `deleteWebhook`, then loops over `getUpdates` and passes every update to `messageRouter`; it needs only `TELEGRAM_TOKEN`, and the two delivery modes are mutually exclusive. `pnpm tunnel` (`clo run`) starts the cloudpub agent for the already registered HTTP service; its public HTTPS URL has to match `PUBLIC_URL`.
+`index.mjs` is the webhook entry point: `pnpm start` loads `.env` and `.env.local` when present, starts the HTTP server on `PORT` (default 3002), and registers `${PUBLIC_URL}/telegram/webhook` with Telegram. `PUBLIC_URL` is required locally; on Render it defaults to `RENDER_EXTERNAL_URL`. A failed `setWebhook` is logged while the listener keeps serving, and the next boot retries registration. Render starts the service with `node --env-file=/etc/secrets/.env src/index.mjs`; the Secret File mounted at `/etc/secrets/.env` is required. Render environment variables can also provide configuration and take precedence over values in the file. `pnpm polling` (`src/polling.mjs`) is the local development entry point: it calls `deleteWebhook`, then loops over `getUpdates` and passes every update to `messageRouter`; it needs only `TELEGRAM_TOKEN` to start, and the two delivery modes are mutually exclusive. Use the development bot token with polling. `pnpm tunnel` (`clo run`) exposes the local HTTP server; its public HTTPS URL must match `PUBLIC_URL`.
 
 ## Dependencies
 
 - presentation imports `messageRouter`; the webhook router (production) and `src/polling.mjs` (development) are the entry points into the application layer.
 - `messageRouter` imports use cases and calls them with plain data objects.
 - use cases import adapters and their own presenter (see Dependency exception).
-- `telegramApiClient`, `telegramWebhookRouter`, `index.mjs` and `polling.mjs` import the single `config` object from `config.mjs` and read the properties they need. The object is populated from environment variables; `pnpm start` and `pnpm dev` load `.env.dev`, `pnpm start:prod` and `pnpm poll:prod` load `.env.prod` (see Environments), or the variables can be provided by the process environment.
+- `telegramApiClient`, `telegramWebhookRouter`, `index.mjs` and `polling.mjs` import the single `config` object from `config.mjs` and read the properties they need. The object is populated from environment variables; `pnpm start` and `pnpm polling` load `.env` and `.env.local` when present, or values can be provided by the process environment.
 
 Do not introduce dependency inversion, interfaces, dependency injection or separate entity objects.
 
@@ -60,7 +60,7 @@ Do not introduce dependency inversion, interfaces, dependency injection or separ
 - Copy user-visible texts (greeting, format hints, error messages, default reply) verbatim from `docs/specs/*.md`; do not paraphrase them.
 - Handle external-service failures inside the use case with a user reply, not a thrown error (NFR-1, NFR-3). `cbrApiClient` reports an unknown currency as an error with `code: "UNKNOWN_CURRENCY"` and `currency`; `weatherApiClient` reports an unknown city as `code: "CITY_NOT_FOUND"`.
 - The echo reply and its 5-second delay are removed by FR-1.5; do not reintroduce them.
-- Secrets (`TELEGRAM_TOKEN`, `WEBHOOK_SECRET`) are supplied through `.env.dev` / `.env.prod` or the process environment; env files are not committed (`.gitignore`). `src/config.mjs` exports one `config` object populated from `process.env` and must never contain literal secrets. `config.validate()` checks the required values and ensures `PUBLIC_URL` is a valid HTTPS base URL before the server starts; the polling entry calls it with `{ requirePublicUrl: false }`, because long polling needs only `TELEGRAM_TOKEN`. The webhook route also answers 500 if reached without a secret (fail closed, NFR-2).
+- Secrets (`TELEGRAM_TOKEN`, `WEATHER_API_KEY`, and optionally `WEBHOOK_SECRET`) are supplied through ignored env files or the process environment; env files are not committed. `src/config.mjs` exports one `config` object populated from `process.env` and must never contain literal secrets. `config.validate()` checks `TELEGRAM_TOKEN` and, for webhook mode, a valid HTTPS `PUBLIC_URL` (Render supplies `RENDER_EXTERNAL_URL` automatically). Polling calls validation with `{ requirePublicUrl: false }`, because long polling needs only `TELEGRAM_TOKEN`. `WEBHOOK_SECRET` is optional and is derived from the bot token when unset. `WEATHER_API_KEY` is not checked at startup; without it, `/weather` responds that the service is unavailable. The webhook route answers 500 if reached without a secret (fail closed, NFR-2).
 
 ## Dependency exception
 
@@ -69,11 +69,13 @@ Do not introduce dependency inversion, interfaces, dependency injection or separ
 
 ## Environments (dev and prod bots)
 
-- Two bots with different tokens: a development bot and a production bot. Their updates and webhooks are independent, so a local run of one never steals updates from the other.
-- `.env.dev` (development bot): `pnpm dev` runs long polling locally and needs only `TELEGRAM_TOKEN`; `pnpm start` serves the webhook locally with the tunnel `PUBLIC_URL` and its `WEBHOOK_SECRET`.
-- `.env.prod` (production bot): `PUBLIC_URL` is the Render service URL, so `pnpm start:prod` is a local smoke test that leaves the Render webhook in place. **Never** run `pnpm poll:prod`, and never run `pnpm start:prod` with a tunnel `PUBLIC_URL`, while the Render service is live: polling calls `deleteWebhook`, and a tunnel URL moves the deliveries to the local machine, silencing the bot.
-- Render reads the same values from the service environment (Dashboard -> Environment), not from these files.
-- Every entry point prints `Bot environment: <BOT_ENV>` from `config.BOT_ENV`, so the loaded file is visible in the console.
+- Use separate Telegram bots and tokens for development and production. Keep the production bot's required Secret File and environment values in Render; use the development token in local `.env.local`.
+- The package scripts load `.env` and `.env.local` when present; they do not load `.env.dev` or `.env.prod`. Copy `.env.example` to `.env.local` for local work.
+- `pnpm polling` runs the development bot through long polling and calls `deleteWebhook` on that token. Never use the production token with `pnpm polling` while Render is live, because it removes the production webhook.
+- `pnpm start` runs a local webhook server. For local webhook testing, set `PUBLIC_URL` to the HTTPS tunnel URL. Never combine the production token with a tunnel URL while Render is live, because that would move production deliveries to the local machine.
+- Render starts the production webhook from `node --env-file=/etc/secrets/.env src/index.mjs`. The required Render Secret File is mounted at `/etc/secrets/.env`; Render also provides service environment variables in Dashboard -> Environment. `RENDER_EXTERNAL_URL` supplies the public service URL unless `PUBLIC_URL` is explicitly set.
+- `pnpm tunnel` runs `clo run`; the tunnel must route to the local HTTP server and its URL must match `PUBLIC_URL`.
+- Entry points print `Bot environment: <BOT_ENV>`; locally it defaults to `dev`, and on Render it defaults to `prod`.
 
 ## Planned evolution
 
