@@ -8,14 +8,19 @@ services:
     runtime: node
     rootDir: 02-01
     plan: free
+    healthCheckPath: /health
     buildCommand: pnpm install --frozen-lockfile
     startCommand: node --env-file=/etc/secrets/.env src/index.mjs
     # Changes only in these paths do not trigger an autodeploy
     buildFilter:
       ignoredPaths:
+        - 02-01/docs/**
+        - 02-01/AGENTS.md
+        # страховка на случай, если Render считает пути от rootDir:
         - docs/**
-        - "*.md"    
     envVars:
+      - key: COREPACK_ENABLE_DOWNLOAD_PROMPT
+        value: "0"
       # Corepack ships with Node.js < 25, so the Node version is pinned on purpose.
       - key: NODE_VERSION
         value: 24.24.0
