@@ -4,20 +4,19 @@
   "description": "",
   "main": "src/index.mjs",
   "scripts": {
-    "start": "node --env-file=/etc/secrets/.env src/index.mjs",
-    
-    "tunnel": "clo run"
+    "start": "node --env-file-if-exists=.env --env-file-if-exists=.env.local src/index.mjs",
+    "tunnel": "clo run",
+    "polling": "node --env-file-if-exists=.env --env-file-if-exists=.env.local src/polling.mjs"
   },
+  "keywords": [],
+  "author": "",
   "license": "ISC",
   "type": "module",
-  "packageManager": "pnpm@12.18.0+sha224.77d1b9029b6ee82f599e17d5154a38beb707a6c5acbac9f985932b8a",
   "dependencies": {
     "@hono/node-server": "^2.1.5",
     "hono": "^4.13.13"
   },
-  "engines": {
-    "node": ">=22.9 <25"
-  }
+  "packageManager": "pnpm@12.18.0+sha224.77d1b9029b6ee82f599e17d5154a38beb707a6c5acbac9f985932b8a"
 }
 
  

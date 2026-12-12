@@ -27,6 +27,8 @@ export const config = {
   BOT_ENV: readEnv("BOT_ENV") || (readEnv("RENDER") ? "prod" : "dev"),
   // Токен бота для запросов к Telegram Bot API.
   TELEGRAM_TOKEN: telegramToken,
+  // API key for WeatherAPI.com.
+  WEATHER_API_KEY: readEnv("WEATHER_API_KEY"),
   // Секрет для проверки заголовка X-Telegram-Bot-Api-Secret-Token.
   WEBHOOK_SECRET: readEnv("WEBHOOK_SECRET") || derivedWebhookSecret,
   // Публичный HTTPS URL без завершающего слэша; /telegram/webhook добавляется в index.mjs.

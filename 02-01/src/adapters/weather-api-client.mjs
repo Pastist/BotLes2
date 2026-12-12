@@ -1,103 +1,76 @@
-const GEOCODING_URL = "https://geocoding-api.open-meteo.com/v1/search";
-const FORECAST_URL = "https://api.open-meteo.com/v1/forecast";
-const CURRENT_FIELDS =
-  "temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m";
+import { config } from "../config.mjs";
+
+const CURRENT_URL = "https://api.weatherapi.com/v1/current.json";
 const REQUEST_TIMEOUT_MS = 5000;
 
-// WMO weather code -> описание на русском.
-const WMO_DESCRIPTIONS = new Map([
-  [0, "Ясно"],
-  [1, "Преимущественно ясно"],
-  [2, "Переменная облачность"],
-  [3, "Пасмурно"],
-  [45, "Туман"],
-  [48, "Туман с изморозью"],
-  [51, "Слабая морось"],
-  [53, "Умеренная морось"],
-  [55, "Сильная морось"],
-  [56, "Слабая ледяная морось"],
-  [57, "Сильная ледяная морось"],
-  [61, "Слабый дождь"],
-  [63, "Умеренный дождь"],
-  [65, "Сильный дождь"],
-  [66, "Слабый ледяной дождь"],
-  [67, "Сильный ледяной дождь"],
-  [71, "Слабый снегопад"],
-  [73, "Умеренный снегопад"],
-  [75, "Сильный снегопад"],
-  [77, "Снежные зёрна"],
-  [80, "Слабые ливни"],
-  [81, "Умеренные ливни"],
-  [82, "Сильные ливни"],
-  [85, "Слабый снежный ливень"],
-  [86, "Сильный снежный ливень"],
-  [95, "Гроза"],
-  [96, "Гроза со слабым градом"],
-  [99, "Гроза с сильным градом"],
-]);
-
 export const weatherApiClient = {
-  baseUrl: FORECAST_URL,
+  baseUrl: CURRENT_URL,
 
-  // Returns plain weather data; throws an error with code "CITY_NOT_FOUND" when the service finds no location.
+  // Returns plain weather data; throws an error with code "CITY_NOT_FOUND" for an unknown city.
   async getCurrentWeather(city) {
-    const geocodingQuery = new URLSearchParams({
-      name: city,
-      count: "1",
-      language: "ru",
-      format: "json",
-    });
-    const geocodingResponse = await fetch(`${GEOCODING_URL}?${geocodingQuery}`, {
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
-
-    if (!geocodingResponse.ok) {
-      throw new Error(`Geocoding responded with HTTP ${geocodingResponse.status}`);
+    if (!config.WEATHER_API_KEY) {
+      throw new Error("WEATHER_API_KEY is not configured");
     }
 
-    const geocoding = await geocodingResponse.json().catch(() => null);
-    const place = geocoding?.results?.[0];
+    const url = new URL(this.baseUrl);
+    url.search = new URLSearchParams({
+      key: config.WEATHER_API_KEY,
+      q: city,
+      aqi: "no",
+      lang: "ru",
+    });
 
-    if (!place) {
+    const response = await fetch(url, {
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+    const data = await response.json().catch(() => null);
+    const apiError = data?.error;
+
+    if (Number(apiError?.code) === 1006) {
       const error = new Error(`No matching location found: ${city}`);
       error.code = "CITY_NOT_FOUND";
       throw error;
     }
 
-    const forecastQuery = new URLSearchParams({
-      latitude: String(place.latitude),
-      longitude: String(place.longitude),
-      current: CURRENT_FIELDS,
-      timezone: "auto",
-      wind_speed_unit: "kmh",
-    });
-    const forecastResponse = await fetch(`${this.baseUrl}?${forecastQuery}`, {
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
-
-    if (!forecastResponse.ok) {
-      throw new Error(`Forecast responded with HTTP ${forecastResponse.status}`);
-    }
-
-    const forecast = await forecastResponse.json().catch(() => null);
-    const current = forecast?.current;
-
-    if (!current) {
+    if (apiError) {
       throw new Error(
-        `Forecast responded with HTTP ${forecastResponse.status} but without current weather`,
+        `WeatherAPI error ${apiError.code ?? "unknown"}: ${apiError.message ?? "unknown error"}`,
       );
     }
 
+    if (!response.ok) {
+      throw new Error(`WeatherAPI responded with HTTP ${response.status}`);
+    }
+
+    const location = data?.location;
+    const current = data?.current;
+    const description = current?.condition?.text;
+    const numericFields = [
+      current?.temp_c,
+      current?.feelslike_c,
+      current?.wind_kph,
+      current?.humidity,
+    ];
+
+    if (
+      !location?.name ||
+      !location?.country ||
+      !location?.localtime ||
+      !description ||
+      !numericFields.every(Number.isFinite)
+    ) {
+      throw new Error("WeatherAPI returned an incomplete current weather response");
+    }
+
     return {
-      city: place.name,
-      country: place.country,
-      localTime: String(current.time ?? "").replace("T", " "),
-      description: WMO_DESCRIPTIONS.get(current.weather_code) ?? "Неизвестно",
-      temperatureC: current.temperature_2m,
-      feelsLikeC: current.apparent_temperature,
-      windKph: current.wind_speed_10m,
-      humidity: current.relative_humidity_2m,
+      city: location.name,
+      country: location.country,
+      localTime: location.localtime,
+      description,
+      temperatureC: current.temp_c,
+      feelsLikeC: current.feelslike_c,
+      windKph: current.wind_kph,
+      humidity: current.humidity,
     };
   },
 };
-

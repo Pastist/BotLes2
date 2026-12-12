@@ -6,29 +6,27 @@ services:
   - type: web
     name: botles2 # also the default subdomain: https://botles2.onrender.com
     runtime: node
-    plan: free # replace with 0.5c-512mb / 1c-2g to remove the free-instance limits
-    rootDir: 02-01 # package.json and pnpm-lock.yaml live in this subdirectory
-    # pnpm is not shimmed into /usr/bin: that path is read-only on Render (EROFS);
-    # corepack caches the pinned pnpm in $HOME/.cache/node/corepack instead.
+    rootDir: 02-01
+    plan: free
     buildCommand: pnpm install --frozen-lockfile
-    # Secret Files added in Dashboard -> Environment are mounted at /etc/secrets/<filename>.
-    # A plain `--env-file` exits with code 9 when that file is missing or named differently,
-    # which killed the service before the listener started; `--env-file-if-exists` keeps it alive.
-    # Variables from the Dashboard still take precedence over the file when both are present.
-    startCommand: node --env-file-if-exists=/etc/secrets/.env src/index.mjs # PORT is provided by Render; skip pnpm on boot for a faster cold start
+    startCommand: node --env-file=/etc/secrets/.env src/index.mjs
+    # Changes only in these paths do not trigger an autodeploy
+    buildFilter:
+      ignoredPaths:
+        - docs/**
+        - "*.md"    
     envVars:
       # Corepack ships with Node.js < 25, so the Node version is pinned on purpose.
       - key: NODE_VERSION
         value: 24.24.0
-      # Never prompt for confirmation when corepack downloads the pinned pnpm.
-      - key: COREPACK_ENABLE_DOWNLOAD_PROMPT
-        value: "0"
       # sync: false -> the value is entered in the Render Dashboard and never committed.
       - key: TELEGRAM_TOKEN
+        sync: false
+      - key: WEATHER_API_KEY
         sync: false
       # Optional: when it is missing, src/config.mjs derives a stable secret from TELEGRAM_TOKEN.
       - key: WEBHOOK_SECRET
         sync: false
-      # PUBLIC_URL is not declared on purpose: Render sets RENDER_EXTERNAL_URL
-      # (https://<service>.onrender.com) and src/config.mjs falls back to it; src/index.mjs
-      # appends /telegram/webhook. Set PUBLIC_URL only to override it (custom domain, tunnel).
+   # https://<service-name>.onrender.com, without a trailing slash
+      - key: PUBLIC_URL
+        sync: false
