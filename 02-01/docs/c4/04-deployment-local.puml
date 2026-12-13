@@ -8,6 +8,8 @@ Person(user, "Пользователь Telegram", "Пользуется Telegram
 System_Ext(telegram, "Платформа Telegram", "Telegram Bot API (api.telegram.org)")
 System_Ext(cbr, "Сервис курсов ЦБ РФ", "cbr.ru/scripts/XML_daily.asp")
 System_Ext(weatherApi, "WeatherAPI.com", "api.weatherapi.com")
+System_Ext(jokeApi, "JokeAPI", "v2.jokeapi.dev")
+System_Ext(dogApi, "Dog CEO", "dog.ceo/api")
 
 Deployment_Node(workstation, "Рабочая станция разработчика", "Windows") {
     Deployment_Node(node, "Процесс polling", "Node.js ESM", "pnpm polling") {
@@ -20,11 +22,14 @@ Rel(bot, telegram, "Запрашивает обновления", "HTTPS/JSON: g
 Rel(bot, telegram, "Отправляет ответы", "HTTPS/JSON: sendMessage")
 Rel(bot, cbr, "Запрашивает курсы валют", "HTTPS: GET /scripts/XML_daily.asp, XML")
 Rel(bot, weatherApi, "Запрашивает текущую погоду", "HTTPS/JSON: GET /v1/current.json")
+Rel(bot, jokeApi, "Запрашивает шутку", "HTTPS/JSON: GET /joke/<категория>?safe-mode")
+Rel(bot, dogApi, "Запрашивает фото собаки", "HTTPS/JSON: GET /breeds/image/random")
 
 note right of node
   Запуск: pnpm polling.
   Dev-режим работает напрямую через Bot API:
   HTTP-сервер и HTTPS-туннель не требуются.
+  Настройки и секреты — в локальном .env (не коммитится).
 end note
 
 SHOW_LEGEND()

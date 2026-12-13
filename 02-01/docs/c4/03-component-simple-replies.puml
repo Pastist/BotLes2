@@ -27,7 +27,7 @@ note right of startPresenter
 end note
 
 note right of unrecognizedPresenter
-  Список содержит только /convert и /weather;
+  Список содержит /convert, /weather, /joke и /dog;
   /start в подсказку не входит (FR-4).
 end note
 

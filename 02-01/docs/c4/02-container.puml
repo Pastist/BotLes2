@@ -8,16 +8,20 @@ Person(user, "Пользователь Telegram", "Пишет боту кома�
 System_Ext(telegram, "Платформа Telegram", "Telegram-клиент и Bot API (api.telegram.org)")
 System_Ext(cbr, "Сервис курсов ЦБ РФ", "Официальные курсы валют: cbr.ru/scripts/XML_daily.asp")
 System_Ext(weatherApi, "WeatherAPI.com", "Текущая погода: api.weatherapi.com")
+System_Ext(jokeApi, "JokeAPI", "Шутки: v2.jokeapi.dev")
+System_Ext(dogApi, "Dog CEO", "Фото собак: dog.ceo/api")
 
 System_Boundary(bot, "Telegram Bot — Production") {
-    Container(app, "Веб-приложение бота", "Node.js ESM, Hono", "Работает как Render Web Service; принимает webhook, маршрутизирует команды и отправляет ответы")
+    Container(app, "Веб-приложение бота", "Node.js ESM, Hono", "Работает как Render Web Service; принимает webhook, маршрутизирует команды, отправляет ответы, шутит и присылает фото собак")
 }
 
 Rel(user, telegram, "Отправляет команды и читает ответы", "Telegram-клиент")
 Rel(telegram, app, "POST /telegram/webhook", "HTTPS/JSON + X-Telegram-Bot-Api-Secret-Token")
-Rel(app, telegram, "Ответы пользователю", "HTTPS/JSON: sendMessage")
+Rel(app, telegram, "Ответы пользователю", "HTTPS/JSON: sendMessage, sendPhoto")
 Rel(app, cbr, "Запрашивает курсы валют", "HTTPS: GET /scripts/XML_daily.asp, XML")
 Rel(app, weatherApi, "Запрашивает текущую погоду", "HTTPS/JSON: GET /v1/current.json")
+Rel(app, jokeApi, "Запрашивает шутку", "HTTPS/JSON: GET /joke/{категория}?safe-mode")
+Rel(app, dogApi, "Запрашивает фото собаки", "HTTPS/JSON: GET /breeds/image/random")
 
 note right of app
   Production размещён на Render.com.
@@ -29,4 +33,3 @@ end note
 
 SHOW_LEGEND()
 @enduml
-
