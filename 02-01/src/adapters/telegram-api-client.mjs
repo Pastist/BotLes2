@@ -38,6 +38,24 @@ export const telegramApiClient = {
     }
   },
 
+  // Sends a photo by URL with a caption; throws so the use case can reply with a hint.
+  async sendPhoto(chatId, photoUrl, caption) {
+    const response = await fetch(`${this.baseUrl}/sendPhoto`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: chatId, photo: photoUrl, caption }),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+
+    const result = await response.json().catch(() => null);
+    // Telegram can return HTTP 200 with an API-level error in `ok`.
+    if (!response.ok || !result?.ok) {
+      throw new Error(`Telegram sendPhoto failed: ${result?.description || `HTTP ${response.status}`}`);
+    }
+
+    return result;
+  },
+
   async deleteWebhook() {
     const response = await fetch(`${this.baseUrl}/deleteWebhook`, {
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),

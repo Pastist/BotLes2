@@ -16,22 +16,28 @@ These guidelines apply to `02-01` and its future development. It is intentionall
 - `presentation/telegram-webhook-router.mjs` — `telegramWebhookRouter`: `POST /telegram/webhook`; checks the secret token, parses JSON, acknowledges without handling an `update_id` already seen in the last 10 minutes (Telegram redelivers an update when an earlier attempt times out), calls `messageRouter.execute(update)` and always answers 200 (NFR-1); a wrong secret gets 401 (NFR-2).
 - `presentation/convert-currency-presenter.mjs` — `convertCurrencyPresenter`: `converted`, `unknownCurrency`, `ratesUnavailable`, `invalidRequest`.
 - `presentation/get-weather-presenter.mjs` — `getWeatherPresenter`: `weather`, `cityMissing`, `cityNotFound`, `weatherUnavailable`.
+- `presentation/get-joke-presenter.mjs` — `getJokePresenter`: `joke`, `noJokes`, `invalidRequest`, `jokesUnavailable`.
+- `presentation/get-dog-presenter.mjs` — `getDogPresenter`: `dogPhoto`, `breedUnknown`, `dogUnavailable`, `sendPhotoFailed`.
 - `presentation/start-greeting-presenter.mjs` — `startGreetingPresenter`: `greeting`.
 - `presentation/unrecognized-message-presenter.mjs` — `unrecognizedMessagePresenter`: `hint`.
 
 ### application/
 
-- `application/message-router.mjs` — `messageRouter`: the single routing point (FR-1); determines the command by the first word, ignores updates without a new message (FR-1.4) and maps text arguments to the use case input (`{ firstName }`, `{ amount, from, to }`, `{ city }`).
+- `application/message-router.mjs` — `messageRouter`: the single routing point (FR-1); determines the command by the first word, ignores updates without a new message (FR-1.4) and maps text arguments to the use case input (`{ firstName }`, `{ amount, from, to }`, `{ city }`, `{ category, extraWords }`, `{ breed }`).
 - `application/start-greeting-use-case.mjs` — `startGreetingUseCase`: `/start` greeting with the profile name.
 - `application/convert-currency-use-case.mjs` — `convertCurrencyUseCase`: validates `{ amount, from, to }`, gets the rate and picks the reply.
 - `application/get-weather-use-case.mjs` — `getWeatherUseCase`: validates `{ city }`, gets the weather and picks the reply.
+- `application/get-joke-use-case.mjs` — `getJokeUseCase`: validates `{ category, extraWords }` (one extra word is allowed), gets the joke and picks the reply.
+- `application/get-dog-use-case.mjs` — `getDogUseCase`: resolves `{ breed }`, falls back to a random photo for an unknown breed, sends the photo with the breed caption.
 - `application/unrecognized-message-use-case.mjs` — `unrecognizedMessageUseCase`: reply for any other message.
 
 ### adapters/
 
-- `adapters/telegram-api-client.mjs` — `telegramApiClient`: Telegram HTTP requests (`sendMessage`, `setWebhook`, `setMyCommands`, `getUpdates`, `deleteWebhook`; `setWebhook` and `setMyCommands` throw on HTTP or Bot API errors; every call has a request timeout).
+- `adapters/telegram-api-client.mjs` — `telegramApiClient`: Telegram HTTP requests (`sendMessage`, `sendPhoto`, `setWebhook`, `setMyCommands`, `getUpdates`, `deleteWebhook`; `setWebhook`, `setMyCommands` and `sendPhoto` throw on HTTP or Bot API errors; every call has a request timeout).
 - `adapters/cbr-api-client.mjs` — `cbrApiClient`: `XML_daily.asp` → `{ date, rate }` for a currency pair (`getRate(from, to)`); the `UNKNOWN_CURRENCY` error carries the rejected `currency`.
 - `adapters/weather-api-client.mjs` — `weatherApiClient`: calls WeatherAPI.com `current.json` with the city and `lang=ru`; reads the returned location and current conditions. `WEATHER_API_KEY` is required for `/weather`; API error code `1006` becomes `CITY_NOT_FOUND`, HTTP `429` becomes `WEATHER_QUOTA`.
+- `adapters/joke-api-client.mjs` — `jokeApiClient`: `getJoke(category)` → `{ type, text | setup, delivery }` from JokeAPI in safe mode; the `CATEGORY_NOT_FOUND` error marks a category without safe jokes.
+- `adapters/dog-api-client.mjs` — `dogApiClient`: `getRandomDogPhoto(breed)` → `{ imageUrl, breed }` from Dog CEO plus `resolveBreed(text)` for Russian breed names; the `BREED_NOT_FOUND` error marks an unknown breed.
 
 `index.mjs` is the webhook entry point: `pnpm start` loads `.env` and `.env.local` when present, starts the HTTP server on `PORT` (default 3002), and registers `${PUBLIC_URL}/telegram/webhook` and the command menu (`setMyCommands`) with Telegram. `PUBLIC_URL` is required locally; on Render it defaults to `RENDER_EXTERNAL_URL`. A failed `setWebhook` is logged while the listener keeps serving, and the next boot retries registration. Render starts the service with `node --env-file=/etc/secrets/.env src/index.mjs`; the Secret File mounted at `/etc/secrets/.env` is required. Render environment variables can also provide configuration and take precedence over values in the file. `pnpm polling` (`src/polling.mjs`) is the local development entry point: it calls `deleteWebhook`, then loops over `getUpdates` and passes every update to `messageRouter`; it needs only `TELEGRAM_TOKEN` to start, and the two delivery modes are mutually exclusive. Use the development bot token with polling. `pnpm tunnel` (`clo run`) exposes the local HTTP server; its public HTTPS URL must match `PUBLIC_URL`.
 

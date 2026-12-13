@@ -34,6 +34,8 @@ const BOT_COMMANDS = [
   { command: "start", description: "Приветствие и список команд" },
   { command: "convert", description: "Конвертация валют" },
   { command: "weather", description: "Погода сейчас в городе" },
+  { command: "joke", description: "Шутка из JokeAPI" },
+  { command: "dog", description: "Фото собаки" },
 ];
 
 // Render routes public traffic only to 0.0.0.0; an explicit hostname keeps the bind predictable.

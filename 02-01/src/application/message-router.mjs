@@ -2,11 +2,15 @@ import { convertCurrencyUseCase } from "./convert-currency-use-case.mjs";
 import { startGreetingUseCase } from "./start-greeting-use-case.mjs";
 import { unrecognizedMessageUseCase } from "./unrecognized-message-use-case.mjs";
 import { getWeatherUseCase } from "./get-weather-use-case.mjs";
+import { getJokeUseCase } from "./get-joke-use-case.mjs";
+import { getDogUseCase } from "./get-dog-use-case.mjs";
 
 const ROUTES = new Map([
   ["/start", startGreetingUseCase],
   ["/convert", convertCurrencyUseCase],
   ["/weather", getWeatherUseCase],
+  ["/joke", getJokeUseCase],
+  ["/dog", getDogUseCase],
 ]);
 
 // FR-1.1–FR-1.3: команда определяется по первому слову, регистр и суффикс @имя_бота не важны.
@@ -36,6 +40,16 @@ const parsePayload = (command, args) => {
       : undefined;
 
     return { amount, from, to };
+  }
+
+  if (command === "/joke") {
+    // FR-2.1/FR-2.5: the category is the first word; one extra word is ignored.
+    const words = args.split(" ").filter(Boolean);
+    return { category: words[0], extraWords: Math.max(words.length - 1, 0) };
+  }
+
+  if (command === "/dog") {
+    return { breed: args };
   }
 
   return {};
