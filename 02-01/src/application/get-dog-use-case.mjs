@@ -30,7 +30,9 @@ export const getDogUseCase = {
     }
 
     try {
-      await telegramApiClient.sendPhoto(chatId, photo.imageUrl, caption);
+      // The image is downloaded here and sent as a file, so Telegram does not fetch the URL (NFR-3).
+      const image = await dogApiClient.downloadPhoto(photo.imageUrl);
+      await telegramApiClient.sendPhoto(chatId, image, caption);
     } catch (error) {
       console.error("getDogUseCase: sendPhoto failed:", error.message);
       await telegramApiClient.sendMessage(chatId, getDogPresenter.sendPhotoFailed());
