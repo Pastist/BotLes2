@@ -4,12 +4,13 @@ import { getDogPresenter } from "../presentation/get-dog-presenter.mjs";
 
 export const getDogUseCase = {
   async execute({ chatId, breed }) {
-    const breedCode = dogApiClient.resolveBreed(breed);
+    // The breed dictionary lives in the presenter: it turns a word into the Dog CEO path (FR-2.4).
+    const breedPath = getDogPresenter.breedPath(breed);
     let photo;
     let caption;
 
     try {
-      photo = await dogApiClient.getRandomDogPhoto(breedCode);
+      photo = await dogApiClient.getRandomDogPhoto(breedPath);
       caption = getDogPresenter.dogPhoto(photo.breed);
     } catch (error) {
       if (error.code !== "BREED_NOT_FOUND") {
