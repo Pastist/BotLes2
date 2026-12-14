@@ -2,13 +2,23 @@ const JOKE_API_URL = "https://v2.jokeapi.dev/joke/";
 const REQUEST_TIMEOUT_MS = 5000;
 const ANY_CATEGORY = "Any";
 
+// Categories the service filters by; any other word is a search word (FR-2.6).
+const CATEGORIES = new Set(["programming", "misc", "dark", "pun", "spooky", "christmas", "any"]);
+
 export const jokeApiClient = {
   baseUrl: JOKE_API_URL,
 
+  // Tells one of the service categories from a free search word.
+  isCategory(text) {
+    return CATEGORIES.has(String(text ?? "").trim().toLowerCase());
+  },
+
   // Returns { type: "single", text } or { type: "twopart", setup, delivery }.
-  async getJoke(category) {
+  // searchWord keeps only jokes whose text contains that substring (contains filter).
+  async getJoke(category, searchWord) {
     const path = category ? encodeURIComponent(category) : ANY_CATEGORY;
-    const response = await fetch(`${this.baseUrl}${path}?safe-mode`, {
+    const filter = searchWord ? `safe-mode&contains=${encodeURIComponent(searchWord)}` : "safe-mode";
+    const response = await fetch(`${this.baseUrl}${path}?${filter}`, {
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
     const data = await response.json().catch(() => null);

@@ -7,12 +7,12 @@ import { getJokePresenter } from "../presentation/get-joke-presenter.mjs";
 const translationCache = new Map();
 const TRANSLATION_CACHE_LIMIT = 200;
 
-const cachedTranslation = async (text) => {
+const cachedTranslation = async (text, translate = (value) => deepseekApiClient.translate(value)) => {
   if (translationCache.has(text)) {
     return translationCache.get(text);
   }
 
-  const translated = await deepseekApiClient.translate(text);
+  const translated = await translate(text);
 
   if (translationCache.size >= TRANSLATION_CACHE_LIMIT) {
     translationCache.delete(translationCache.keys().next().value);
@@ -20,6 +20,21 @@ const cachedTranslation = async (text) => {
 
   translationCache.set(text, translated);
   return translated;
+};
+
+// FR-2.6: JokeAPI jokes are English, so a non-Latin search word is translated to English.
+// A failed or skipped translation is not an error: the original word is searched as is (NFR-2).
+const searchWordFor = async (word) => {
+  if (!deepseekApiClient.enabled || /^[a-z]+$/i.test(word)) {
+    return word;
+  }
+
+  try {
+    return await cachedTranslation(`word: ${word}`, (value) => deepseekApiClient.translateWord(value));
+  } catch (error) {
+    console.error("getJokeUseCase: word translation failed:", error.message);
+    return word;
+  }
 };
 
 // Adds the Russian translation to the joke; a failed translation leaves the joke in English (FR-2.4).
@@ -46,21 +61,28 @@ const withTranslation = async (joke) => {
 };
 
 export const getJokeUseCase = {
-  // extraWords counts the words after the category; one extra word is ignored (FR-2.5).
+  // extraWords counts the words after the first one; one extra word is ignored (FR-2.5).
   async execute({ chatId, category, extraWords = 0 }) {
     if (extraWords > 1) {
       await telegramApiClient.sendMessage(chatId, getJokePresenter.invalidRequest());
       return;
     }
 
+    const topic = String(category ?? "").trim();
+    const isCategory = jokeApiClient.isCategory(topic);
+    // FR-2.6: a word that is not a service category is searched in the joke text.
+    const searchWord = topic && !isCategory ? await searchWordFor(topic) : undefined;
+
     let text;
 
     try {
-      const joke = await jokeApiClient.getJoke(category);
+      const joke = await jokeApiClient.getJoke(isCategory ? topic : undefined, searchWord);
       text = getJokePresenter.joke(await withTranslation(joke));
     } catch (error) {
       if (error.code === "CATEGORY_NOT_FOUND") {
-        text = getJokePresenter.noJokes(category);
+        text = searchWord
+          ? getJokePresenter.noJokesByWord(topic)
+          : getJokePresenter.noJokes(topic);
       } else {
         console.error("getJokeUseCase: joke request failed:", error.message);
         text = getJokePresenter.jokesUnavailable();

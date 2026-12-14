@@ -13,6 +13,13 @@ const SYSTEM_PROMPT = [
   "Выводи только перевод без объяснений и кавычек.",
 ].join("\n");
 
+// JokeAPI jokes are English, so a search word is translated to English first (FR-2.6).
+const WORD_PROMPT = [
+  "Ты переводчик.",
+  "Переведи слово или короткую фразу на английский язык.",
+  "Выводи только перевод без объяснений, кавычек и знаков препинания в конце.",
+].join("\n");
+
 export const deepseekApiClient = {
   baseUrl: DEEPSEEK_URL,
 
@@ -22,7 +29,7 @@ export const deepseekApiClient = {
   },
 
   // Returns the Russian translation of the text; throws when the call fails.
-  async translate(text) {
+  async translate(text, systemPrompt = SYSTEM_PROMPT) {
     if (!this.enabled) {
       throw new Error("DEEPSEEK_API_KEY is not configured");
     }
@@ -36,7 +43,7 @@ export const deepseekApiClient = {
       body: JSON.stringify({
         model: MODEL,
         messages: [
-          { role: "system", content: SYSTEM_PROMPT },
+          { role: "system", content: systemPrompt },
           { role: "user", content: text },
         ],
         // DeepSeek enables thinking mode by default; a translation does not need it.
@@ -59,5 +66,10 @@ export const deepseekApiClient = {
     }
 
     return translated;
+  },
+
+  // Translates a search word to English for JokeAPI's contains filter; throws when the call fails.
+  async translateWord(word) {
+    return this.translate(word, WORD_PROMPT);
   },
 };

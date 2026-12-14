@@ -1,5 +1,6 @@
 export const getJokePresenter = {
-  formatHint: "Формат: /joke или /joke <категория>\nНапример: /joke programming",
+  formatHint:
+    "Формат: /joke, /joke <категория> или /joke <слово>\nНапример: /joke programming или /joke кот",
 
   // The original English joke goes first, the Russian translation (when available) below it.
   joke({ type, text, setup, delivery, translation }) {
@@ -16,6 +17,11 @@ export const getJokePresenter = {
 
   noJokes(category) {
     return `❌ Не нашёл шуток в категории «${category}».\n${this.formatHint}`;
+  },
+
+  // FR-2.6: the word is a search filter, so the joke text simply has no such word.
+  noJokesByWord(word) {
+    return `❌ Не нашёл шуток про «${word}».\n${this.formatHint}`;
   },
 
   invalidRequest() {
