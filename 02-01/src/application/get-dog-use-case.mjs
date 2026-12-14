@@ -22,7 +22,7 @@ export const getDogUseCase = {
       // An unknown breed is not an error: the user gets a random photo (FR-2.5).
       try {
         photo = await dogApiClient.getRandomDogPhoto();
-        caption = getDogPresenter.breedUnknown(photo.breed);
+        caption = getDogPresenter.dogPhoto(photo.breed);
       } catch (retryError) {
         console.error("getDogUseCase: photo request failed:", retryError.message);
         await telegramApiClient.sendMessage(chatId, getDogPresenter.dogUnavailable());

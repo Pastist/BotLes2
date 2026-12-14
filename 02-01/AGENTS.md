@@ -18,7 +18,7 @@ These guidelines apply to `02-01` and its future development. It is intentionall
 - `presentation/get-weather-presenter.mjs` — `getWeatherPresenter`: `weather`, `cityMissing`, `cityNotFound`, `weatherUnavailable`.
 - `presentation/get-joke-presenter.mjs` — `getJokePresenter`: `joke`, `noJokes`, `noJokesByWord`, `invalidRequest`, `jokesUnavailable`.
 - `presentation/dog-breeds.mjs` — `dogBreeds`: the breed dictionary (data only): Dog CEO path → Russian caption and input aliases; read only by `get-dog-presenter.mjs`.
-- `presentation/get-dog-presenter.mjs` — `getDogPresenter`: owns the breed dictionary: `breedPath`, `breedName`, `dogPhoto`, `breedUnknown`, `dogUnavailable`, `sendPhotoFailed`.
+- `presentation/get-dog-presenter.mjs` — `getDogPresenter`: owns the breed dictionary: `breedPath`, `breedName`, `dogPhoto`, `dogUnavailable`, `sendPhotoFailed`.
 - `presentation/telegram-command-menu.mjs` — `telegramCommandMenu`: the shared Telegram command list used by webhook and polling startup; the file also hosts `startGreetingPresenter` (`greeting`). `/start` is intentionally not in the menu: Telegram sends it from the Start button on first entry, and `messageRouter` still routes it.
 - `presentation/unrecognized-message-presenter.mjs` — `unrecognizedMessagePresenter`: `hint`.
 

@@ -61,11 +61,6 @@ export const getDogPresenter = {
     return `${DOG_EMOJI} ${this.breedName(breed)}`;
   },
 
-  // The requested breed was not recognised: the photo is random, the caption names its real breed.
-  breedUnknown(breed) {
-    return this.dogPhoto(breed);
-  },
-
   dogUnavailable() {
     return "⚠️ Сервис с фото собак сейчас недоступен, попробуй позже.";
   },

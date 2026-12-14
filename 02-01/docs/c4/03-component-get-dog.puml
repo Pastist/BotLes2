@@ -9,15 +9,16 @@ System_Ext(dogApi, "Dog CEO", "dog.ceo/api")
 Container_Boundary(bot, "Процесс бота (Node.js ESM)") {
     Component(messageRouter, "messageRouter", "Use case", "FR-1: диспетчеризация команды и аргументов")
     Component(dogUseCase, "getDogUseCase", "Use case", "FR-2: порода и выбор фото")
-    Component(dogPresenter, "getDogPresenter", "Объект JavaScript", "FR-2: подпись с породой и подсказки")
+    Component(dogPresenter, "getDogPresenter", "Объект JavaScript", "FR-2: словарь пород (breedPath) и подпись с породой")
     Component(apiClient, "telegramApiClient", "fetch, JSON", "sendPhoto")
-    Component(dogClient, "dogApiClient", "fetch, JSON", "getRandomDogPhoto(breed) → { imageUrl, breed }")
+    Component(dogClient, "dogApiClient", "fetch, JSON", "getRandomDogPhoto(breedPath) → { imageUrl, breed }, downloadPhoto")
 }
 
 Rel(messageRouter, dogUseCase, "«/dog» { breed }")
-Rel(dogUseCase, dogClient, "getRandomDogPhoto(breed)")
+Rel(dogUseCase, dogPresenter, "breedPath(text) → путь породы")
+Rel(dogUseCase, dogClient, "getRandomDogPhoto(breedPath) / downloadPhoto")
 Rel(dogClient, dogApi, "GET /breeds/image/random | /breed/{breed}/images/random", "HTTPS/JSON")
-Rel(dogUseCase, dogPresenter, "dogPhoto / breedUnknown / dogUnavailable / sendPhotoFailed")
+Rel(dogUseCase, dogPresenter, "dogPhoto / dogUnavailable / sendPhotoFailed")
 Rel(dogUseCase, apiClient, "sendPhoto(image, caption)")
 Rel(apiClient, telegram, "HTTPS/JSON")
 
