@@ -1,6 +1,7 @@
 import { telegramApiClient } from "./adapters/telegram-api-client.mjs";
 import { messageRouter } from "./application/message-router.mjs";
 import { config } from "./config.mjs";
+import { telegramCommandMenu } from "./presentation/telegram-command-menu.mjs";
 
 // Dev-only delivery mode: long polling instead of the production webhook (see AGENTS.md).
 // Polling removes the webhook, so the two modes are mutually exclusive.
@@ -19,6 +20,12 @@ const polling = {
       console.log("deleteWebhook:", await telegramApiClient.deleteWebhook());
     } catch (error) {
       console.error("deleteWebhook failed:", error.message);
+    }
+
+    try {
+      console.log("setMyCommands:", await telegramApiClient.setMyCommands(telegramCommandMenu));
+    } catch (error) {
+      console.error("setMyCommands failed; keeping the current menu:", error.message);
     }
 
     console.log("Polling started");

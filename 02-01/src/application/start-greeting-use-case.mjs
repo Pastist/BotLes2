@@ -1,5 +1,5 @@
 import { telegramApiClient } from "../adapters/telegram-api-client.mjs";
-import { startGreetingPresenter } from "../presentation/start-greeting-presenter.mjs";
+import { startGreetingPresenter } from "../presentation/telegram-command-menu.mjs";
 
 export const startGreetingUseCase = {
   async execute({ chatId, firstName }) {
