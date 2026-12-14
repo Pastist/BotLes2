@@ -4,13 +4,12 @@ const DEEPSEEK_URL = "https://api.deepseek.com/chat/completions";
 const MODEL = "deepseek-flash";
 const REQUEST_TIMEOUT_MS = 8000;
 
-// The prompt is fixed by the spec (03-joke.md, §6): keep the humour and adapt wordplay
-// instead of translating literally; return the translation only.
+// The prompt is fixed by the spec (03-joke.md, §6): preserve meaning and humour while
+// adapting wordplay, and retain symbol-only parts unchanged.
 const SYSTEM_PROMPT = [
   "Ты профессиональный переводчик, специализируешься на юморе.",
   "Задача. Перевести английскую шутку на русский язык.",
-  "Требование. Сохранить юмористический эффект. Не переводить дословно. Если игра слов или культурный контекст не поддаются переводу, креативно адаптировать, чтобы русская шутка звучала естественно.",
-  "Выводи только перевод без объяснений и кавычек.",
+  "Требование. Сохранить юмористический эффект. Переводить точно и сохранять все понятия и реалии: если в шутке обыгрывается известное слово, это понятие должно остаться в переводе. Если игра слов не переводится, передай её похожим русским каламбуром и коротко поясни исходную игру слов в скобках. Если часть шутки состоит только из символов, верни её без изменений.",
 ].join("\n");
 
 // JokeAPI jokes are English, so a search word is translated to English first (FR-2.6).
