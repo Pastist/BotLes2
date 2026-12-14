@@ -1,5 +1,6 @@
 export const convertCurrencyPresenter = {
-  formatHint: "Формат: /convert <сумма> <из валюты> <в валюту>\nНапример: /convert 100 USD EUR",
+  formatHint:
+    "Формат: /convert <сумма> <из валюты> <в валюту>\nНапример: /convert 100 USD EUR или /convert 100 долларов в евро",
 
   converted({ amount, from, to, result, rate, date }) {
     return [

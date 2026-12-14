@@ -23,9 +23,9 @@ These guidelines apply to `02-01` and its future development. It is intentionall
 
 ### application/
 
-- `application/message-router.mjs` — `messageRouter`: the single routing point (FR-1); determines the command by the first word, ignores updates without a new message (FR-1.4) and maps text arguments to the use case input (`{ firstName }`, `{ amount, from, to }`, `{ city }`, `{ category, extraWords }`, `{ breed }`).
+- `application/message-router.mjs` — `messageRouter`: the single routing point (FR-1); determines the command by the first word, ignores updates without a new message (FR-1.4) and maps text arguments to the use case input (`{ firstName }`, `{ amount, words }`, `{ city }`, `{ category, extraWords }`, `{ breed }`).
 - `application/start-greeting-use-case.mjs` — `startGreetingUseCase`: `/start` greeting with the profile name.
-- `application/convert-currency-use-case.mjs` — `convertCurrencyUseCase`: validates `{ amount, from, to }`, gets the rate and picks the reply.
+- `application/convert-currency-use-case.mjs` — `convertCurrencyUseCase`: validates `{ amount, words }` — splits the words into two currency codes through `cbrApiClient.resolveCurrency` (by «в» when present, otherwise by the first split where both sides resolve; Russian names, 3+ letter abbreviations and compound names are supported), gets the rate and picks the reply.
 - `application/get-weather-use-case.mjs` — `getWeatherUseCase`: validates `{ city }`, gets the weather and picks the reply.
 - `application/get-joke-use-case.mjs` — `getJokeUseCase`: validates `{ category, extraWords }` (one extra word is allowed), treats a first word that is not a service category as a search word (non-Latin words are translated to English through DeepSeek, cached; skipped without a key), gets the joke, translates it to Russian (cached; skipped without a key) and picks the reply.
 - `application/get-dog-use-case.mjs` — `getDogUseCase`: resolves `{ breed }`, falls back to a random photo for an unknown breed, sends the photo with the breed caption.
@@ -34,7 +34,7 @@ These guidelines apply to `02-01` and its future development. It is intentionall
 ### adapters/
 
 - `adapters/telegram-api-client.mjs` — `telegramApiClient`: Telegram HTTP requests (`sendMessage`, `sendPhoto`, `setWebhook`, `setMyCommands`, `getUpdates`, `deleteWebhook`; `setWebhook`, `setMyCommands` and `sendPhoto` throw on HTTP or Bot API errors; every call has a request timeout).
-- `adapters/cbr-api-client.mjs` — `cbrApiClient`: `XML_daily.asp` → `{ date, rate }` for a currency pair (`getRate(from, to)`); the `UNKNOWN_CURRENCY` error carries the rejected `currency`.
+- `adapters/cbr-api-client.mjs` — `cbrApiClient`: `XML_daily.asp` → `{ date, rate }` for a currency pair (`getRate(from, to)`); the `UNKNOWN_CURRENCY` error carries the rejected `currency`. `resolveCurrency(text)` turns an ISO code or a Russian name (declensions, 3+ letter abbreviations, compound names like «бел руб») into a currency code, and returns `undefined` when it is unknown or ambiguous.
 - `adapters/weather-api-client.mjs` — `weatherApiClient`: calls WeatherAPI.com `current.json` with the city and `lang=ru`; reads the returned location and current conditions. `WEATHER_API_KEY` is required for `/weather`; API error code `1006` becomes `CITY_NOT_FOUND`, HTTP `429` becomes `WEATHER_QUOTA`.
 - `adapters/joke-api-client.mjs` — `jokeApiClient`: `isCategory(text)` separates the service categories from a search word; `getJoke(category, searchWord)` → `{ type, text | setup, delivery }` from JokeAPI in safe mode, with the `contains` filter when a search word is given; the `CATEGORY_NOT_FOUND` error marks no jokes for the category or search word.
 - `adapters/dog-api-client.mjs` — `dogApiClient`: `getRandomDogPhoto(breed)` → `{ imageUrl, breed }` from Dog CEO plus `resolveBreed(text)` for Russian breed names; the `BREED_NOT_FOUND` error marks an unknown breed.

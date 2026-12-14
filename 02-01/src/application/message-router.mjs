@@ -29,17 +29,13 @@ const parsePayload = (command, args) => {
   }
 
   if (command === "/convert") {
-    const [amountText = "", from = "", to = "", ...extra] = args.split(" ").filter(Boolean);
-
-    if (extra.length > 0) {
-      return {};
-    }
-
+    // FR-3.4: the words after the amount hold both currencies, including compound names.
+    const [amountText = "", ...words] = args.split(" ").filter(Boolean);
     const amount = /^\d+([.,]\d+)?$/.test(amountText)
       ? Number(amountText.replace(",", "."))
       : undefined;
 
-    return { amount, from, to };
+    return { amount, words };
   }
 
   if (command === "/joke") {
