@@ -27,6 +27,9 @@ services:
         sync: false
       - key: WEATHER_API_KEY
         sync: false
+      # Optional: translates /joke to Russian; without it jokes stay in English.
+      - key: DEEPSEEK_API_KEY
+        sync: false
       # Optional: when it is missing, src/config.mjs derives a stable secret from TELEGRAM_TOKEN.
       - key: WEBHOOK_SECRET
         sync: false

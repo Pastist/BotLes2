@@ -29,6 +29,8 @@ export const config = {
   TELEGRAM_TOKEN: telegramToken,
   // API key for WeatherAPI.com.
   WEATHER_API_KEY: readEnv("WEATHER_API_KEY"),
+  // API key for DeepSeek: translates /joke to Russian; optional, without it jokes stay in English.
+  DEEPSEEK_API_KEY: readEnv("DEEPSEEK_API_KEY"),
   // Секрет для проверки заголовка X-Telegram-Bot-Api-Secret-Token.
   WEBHOOK_SECRET: readEnv("WEBHOOK_SECRET") || derivedWebhookSecret,
   // Публичный HTTPS URL без завершающего слэша; /telegram/webhook добавляется в index.mjs.

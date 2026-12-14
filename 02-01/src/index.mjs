@@ -26,6 +26,7 @@ console.log(
 // Sources only: the secret values themselves never reach the logs.
 console.log(`PUBLIC_URL: ${config.PUBLIC_URL} (from ${config.PUBLIC_URL_SOURCE})`);
 console.log(`WEBHOOK_SECRET: ${config.WEBHOOK_SECRET_SOURCE}`);
+console.log(`DEEPSEEK_API_KEY: ${config.DEEPSEEK_API_KEY ? "set" : "not set"}`);
 
 const port = Number(process.env.PORT || 3002);
 const webhookUrl = `${config.PUBLIC_URL}/telegram/webhook`;

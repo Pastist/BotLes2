@@ -9,6 +9,7 @@ config.validate({ requirePublicUrl: false });
 
 // Local runs default to dev; use the development bot token (see AGENTS.md).
 console.log(`Bot environment: ${config.BOT_ENV ?? "unknown"}`);
+console.log(`DEEPSEEK_API_KEY: ${config.DEEPSEEK_API_KEY ? "set" : "not set"}`);
 
 const polling = {
   offset: 0,

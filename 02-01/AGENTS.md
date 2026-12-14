@@ -18,7 +18,7 @@ These guidelines apply to `02-01` and its future development. It is intentionall
 - `presentation/get-weather-presenter.mjs` — `getWeatherPresenter`: `weather`, `cityMissing`, `cityNotFound`, `weatherUnavailable`.
 - `presentation/get-joke-presenter.mjs` — `getJokePresenter`: `joke`, `noJokes`, `invalidRequest`, `jokesUnavailable`.
 - `presentation/get-dog-presenter.mjs` — `getDogPresenter`: `dogPhoto`, `breedUnknown`, `dogUnavailable`, `sendPhotoFailed`.
-- `presentation/telegram-command-menu.mjs` — `telegramCommandMenu`: the shared Telegram command list used by webhook and polling startup; the file also hosts `startGreetingPresenter` (`greeting`).
+- `presentation/telegram-command-menu.mjs` — `telegramCommandMenu`: the shared Telegram command list used by webhook and polling startup; the file also hosts `startGreetingPresenter` (`greeting`). `/start` is intentionally not in the menu: Telegram sends it from the Start button on first entry, and `messageRouter` still routes it.
 - `presentation/unrecognized-message-presenter.mjs` — `unrecognizedMessagePresenter`: `hint`.
 
 ### application/
@@ -27,7 +27,7 @@ These guidelines apply to `02-01` and its future development. It is intentionall
 - `application/start-greeting-use-case.mjs` — `startGreetingUseCase`: `/start` greeting with the profile name.
 - `application/convert-currency-use-case.mjs` — `convertCurrencyUseCase`: validates `{ amount, from, to }`, gets the rate and picks the reply.
 - `application/get-weather-use-case.mjs` — `getWeatherUseCase`: validates `{ city }`, gets the weather and picks the reply.
-- `application/get-joke-use-case.mjs` — `getJokeUseCase`: validates `{ category, extraWords }` (one extra word is allowed), gets the joke and picks the reply.
+- `application/get-joke-use-case.mjs` — `getJokeUseCase`: validates `{ category, extraWords }` (one extra word is allowed), gets the joke, translates it to Russian (cached; skipped without a key) and picks the reply.
 - `application/get-dog-use-case.mjs` — `getDogUseCase`: resolves `{ breed }`, falls back to a random photo for an unknown breed, sends the photo with the breed caption.
 - `application/unrecognized-message-use-case.mjs` — `unrecognizedMessageUseCase`: reply for any other message.
 
@@ -38,6 +38,7 @@ These guidelines apply to `02-01` and its future development. It is intentionall
 - `adapters/weather-api-client.mjs` — `weatherApiClient`: calls WeatherAPI.com `current.json` with the city and `lang=ru`; reads the returned location and current conditions. `WEATHER_API_KEY` is required for `/weather`; API error code `1006` becomes `CITY_NOT_FOUND`, HTTP `429` becomes `WEATHER_QUOTA`.
 - `adapters/joke-api-client.mjs` — `jokeApiClient`: `getJoke(category)` → `{ type, text | setup, delivery }` from JokeAPI in safe mode; the `CATEGORY_NOT_FOUND` error marks a category without safe jokes.
 - `adapters/dog-api-client.mjs` — `dogApiClient`: `getRandomDogPhoto(breed)` → `{ imageUrl, breed }` from Dog CEO plus `resolveBreed(text)` for Russian breed names; the `BREED_NOT_FOUND` error marks an unknown breed.
+- `adapters/deepseek-api-client.mjs` — `deepseekApiClient`: `translate(text)` → Russian translation through DeepSeek (`deepseek-flash`, thinking disabled); translation is skipped when `DEEPSEEK_API_KEY` is missing.
 
 `index.mjs` is the webhook entry point: `pnpm start` loads `.env` and `.env.local` when present, starts the HTTP server on `PORT` (default 3002), and registers `${PUBLIC_URL}/telegram/webhook` and the command menu (`setMyCommands`) with Telegram; `polling.mjs` also registers the same menu before entering long polling. `PUBLIC_URL` is required locally; on Render it defaults to `RENDER_EXTERNAL_URL`. A failed `setWebhook` is logged while the listener keeps serving, and the next boot retries registration. Render starts the service with `node --env-file=/etc/secrets/.env src/index.mjs`; the Secret File mounted at `/etc/secrets/.env` is required. Render environment variables can also provide configuration and take precedence over values in the file. `pnpm polling` (`src/polling.mjs`) is the local development entry point: it calls `deleteWebhook`, then loops over `getUpdates` and passes every update to `messageRouter`; it needs only `TELEGRAM_TOKEN` to start, and the two delivery modes are mutually exclusive. Use the development bot token with polling. `pnpm tunnel` (`clo run`) exposes the local HTTP server; its public HTTPS URL must match `PUBLIC_URL`.
 
@@ -46,7 +47,7 @@ These guidelines apply to `02-01` and its future development. It is intentionall
 - presentation imports `messageRouter`; the webhook router (production) and `src/polling.mjs` (development) are the entry points into the application layer.
 - `messageRouter` imports use cases and calls them with plain data objects.
 - use cases import adapters and their own presenter (see Dependency exception).
-- `telegramApiClient`, `telegramWebhookRouter`, `index.mjs` and `polling.mjs` import the single `config` object from `config.mjs` and read the properties they need. The object is populated from environment variables; `pnpm start` and `pnpm polling` load `.env` and `.env.local` when present, or values can be provided by the process environment.
+- `telegramApiClient`, `telegramWebhookRouter`, `deepseekApiClient`, `index.mjs` and `polling.mjs` import the single `config` object from `config.mjs` and read the properties they need. The object is populated from environment variables; `pnpm start` and `pnpm polling` load `.env` and `.env.local` when present, or values can be provided by the process environment.
 
 Do not introduce dependency inversion, interfaces, dependency injection or separate entity objects.
 
@@ -66,7 +67,7 @@ Do not introduce dependency inversion, interfaces, dependency injection or separ
 - Copy user-visible texts (greeting, format hints, error messages, default reply) verbatim from `docs/specs/*.md`; do not paraphrase them.
 - Handle external-service failures inside the use case with a user reply, not a thrown error (NFR-1, NFR-3). `cbrApiClient` reports an unknown currency as an error with `code: "UNKNOWN_CURRENCY"` and `currency`; `weatherApiClient` reports an unknown city as `code: "CITY_NOT_FOUND"`.
 - The echo reply and its 5-second delay are removed by FR-1.5; do not reintroduce them.
-- Secrets (`TELEGRAM_TOKEN`, `WEATHER_API_KEY`, and optionally `WEBHOOK_SECRET`) are supplied through ignored env files or the process environment; env files are not committed. `src/config.mjs` exports one `config` object populated from `process.env` and must never contain literal secrets. `config.validate()` checks `TELEGRAM_TOKEN` and, for webhook mode, a valid HTTPS `PUBLIC_URL` (Render supplies `RENDER_EXTERNAL_URL` automatically). Polling calls validation with `{ requirePublicUrl: false }`, because long polling needs only `TELEGRAM_TOKEN`. `WEBHOOK_SECRET` is optional and is derived from the bot token when unset. `WEATHER_API_KEY` is not checked at startup; without it, `/weather` responds that the service is unavailable. The webhook route answers 500 if reached without a secret (fail closed, NFR-2).
+- Secrets (`TELEGRAM_TOKEN`, `WEATHER_API_KEY`, optional `DEEPSEEK_API_KEY`, and optionally `WEBHOOK_SECRET`) are supplied through ignored env files or the process environment; env files are not committed. `src/config.mjs` exports one `config` object populated from `process.env` and must never contain literal secrets. `config.validate()` checks `TELEGRAM_TOKEN` and, for webhook mode, a valid HTTPS `PUBLIC_URL` (Render supplies `RENDER_EXTERNAL_URL` automatically). Polling calls validation with `{ requirePublicUrl: false }`, because long polling needs only `TELEGRAM_TOKEN`. `WEBHOOK_SECRET` is optional and is derived from the bot token when unset. `WEATHER_API_KEY` is not checked at startup; without it, `/weather` responds that the service is unavailable. `DEEPSEEK_API_KEY` is optional; without it, jokes are sent without translation. The webhook route answers 500 if reached without a secret (fail closed, NFR-2).
 
 ## Dependency exception
 

@@ -1,6 +1,5 @@
 // Commands for the Telegram menu button and "/" autocomplete (webhook and polling).
 export const telegramCommandMenu = [
-  { command: "start", description: "Приветствие и список команд" },
   { command: "convert", description: "Конвертация валют" },
   { command: "weather", description: "Погода сейчас в городе" },
   { command: "joke", description: "Шутка из JokeAPI" },

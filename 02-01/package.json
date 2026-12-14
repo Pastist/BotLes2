@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env --env-file-if-exists=.env.local src/index.mjs",
     "tunnel": "clo run",
-    "polling": "node --env-file-if-exists=.env --env-file-if-exists=.env.local src/polling.mjs"
+    "polling": "node --env-file-if-exists=.env --env-file-if-exists=.env.local src/polling.mjs",
+    "test": "node --test"
   },
   "keywords": [],
   "author": "",
