@@ -4,20 +4,20 @@ const DEEPSEEK_URL = "https://api.deepseek.com/chat/completions";
 const MODEL = "deepseek-flash";
 const REQUEST_TIMEOUT_MS = 8000;
 
-// The prompt is fixed by the spec (03-joke.md, §6): preserve meaning and humour while
-// adapting wordplay, and retain symbol-only parts unchanged.
+// The prompt is fixed by the spec (03-joke.md, §6.1) word for word: one line, as quoted there.
+// It preserves meaning and humour while adapting wordplay, and retains symbol-only parts.
 const SYSTEM_PROMPT = [
   "Ты профессиональный переводчик, специализируешься на юморе.",
   "Задача. Перевести английскую шутку на русский язык.",
   "Требование. Сохранить юмористический эффект. Переводить точно и сохранять все понятия и реалии: если в шутке обыгрывается известное слово, это понятие должно остаться в переводе. Если игра слов не переводится, передай её похожим русским каламбуром и коротко поясни исходную игру слов в скобках. Если часть шутки состоит только из символов, верни её без изменений.",
-].join("\n");
+].join(" ");
 
 // JokeAPI jokes are English, so a search word is translated to English first (FR-2.6).
 const WORD_PROMPT = [
   "Ты переводчик.",
   "Переведи слово или короткую фразу на английский язык.",
   "Выводи только перевод без объяснений, кавычек и знаков препинания в конце.",
-].join("\n");
+].join(" ");
 
 export const deepseekApiClient = {
   baseUrl: DEEPSEEK_URL,

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
-import { messageRouter } from "../src/application/message-router.mjs";
+import { messageRouter } from "../src/presentation/message-router.mjs";
 import { config } from "../src/config.mjs";
 
 const originalFetch = globalThis.fetch;
@@ -127,4 +127,31 @@ test("keeps the category reply for a category without safe jokes", async () => {
     sentMessage().text,
     "❌ Не нашёл шуток в категории «dark».\nФормат: /joke, /joke <категория> или /joke <слово>\nНапример: /joke programming или /joke кот",
   );
+});
+
+test("rejects extra words after the topic with the format hint", async () => {
+  config.DEEPSEEK_API_KEY = "";
+  const { jokeApiRequest, sentMessage } = stubServices({
+    joke: { type: "single", joke: "Should not be requested." },
+  });
+
+  await messageRouter.execute({ message: { text: "/joke programming please", chat: { id: 606 } } });
+
+  assert.equal(jokeApiRequest(), undefined);
+  assert.equal(
+    sentMessage().text,
+    "🤔 Не понял запрос.\nФормат: /joke, /joke <категория> или /joke <слово>\nНапример: /joke programming или /joke кот",
+  );
+});
+
+test("reports the service as unavailable for a JokeAPI error other than 106", async () => {
+  config.DEEPSEEK_API_KEY = "";
+  const { jokeApiRequest, sentMessage } = stubServices({
+    joke: { error: true, internalError: false, code: 102, message: "Service unavailable" },
+  });
+
+  await messageRouter.execute({ message: { text: "/joke", chat: { id: 607 } } });
+
+  assert.equal(jokeApiRequest(), "https://v2.jokeapi.dev/joke/Any?safe-mode");
+  assert.equal(sentMessage().text, "⚠️ Сервис шуток сейчас недоступен, попробуй позже.");
 });

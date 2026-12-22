@@ -61,9 +61,9 @@ const withTranslation = async (joke) => {
 };
 
 export const getJokeUseCase = {
-  // extraWords counts the words after the first one; one extra word is ignored (FR-2.5).
+  // FR-2.5: extraWords counts the words after the first one; any extra word is a wrong format.
   async execute({ chatId, category, extraWords = 0 }) {
-    if (extraWords > 1) {
+    if (extraWords > 0) {
       await telegramApiClient.sendMessage(chatId, getJokePresenter.invalidRequest());
       return;
     }

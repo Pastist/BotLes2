@@ -23,10 +23,17 @@ export const jokeApiClient = {
     });
     const data = await response.json().catch(() => null);
 
-    // The service reports an unknown category and "no safe jokes" the same way.
+    // Code 106 means nothing was found (unknown category, no safe jokes, no such word);
+    // any other error code or an error without a code is a service failure (FR-2, §6).
     if (data?.error) {
-      const error = new Error(`JokeAPI returned an error: ${data.message ?? "unknown"}`);
-      error.code = "CATEGORY_NOT_FOUND";
+      const error = new Error(
+        `JokeAPI returned an error: ${data.message ?? "unknown"} (code ${data.code ?? "none"})`,
+      );
+
+      if (Number(data.code) === 106) {
+        error.code = "CATEGORY_NOT_FOUND";
+      }
+
       throw error;
     }
 
