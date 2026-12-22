@@ -1,9 +1,9 @@
-import { convertCurrencyUseCase } from "./convert-currency-use-case.mjs";
-import { startGreetingUseCase } from "./start-greeting-use-case.mjs";
-import { unrecognizedMessageUseCase } from "./unrecognized-message-use-case.mjs";
-import { getWeatherUseCase } from "./get-weather-use-case.mjs";
-import { getJokeUseCase } from "./get-joke-use-case.mjs";
-import { getDogUseCase } from "./get-dog-use-case.mjs";
+import { convertCurrencyUseCase } from "../application/convert-currency-use-case.mjs";
+import { startGreetingUseCase } from "../application/start-greeting-use-case.mjs";
+import { unrecognizedMessageUseCase } from "../application/unrecognized-message-use-case.mjs";
+import { getWeatherUseCase } from "../application/get-weather-use-case.mjs";
+import { getJokeUseCase } from "../application/get-joke-use-case.mjs";
+import { getDogUseCase } from "../application/get-dog-use-case.mjs";
 
 const ROUTES = new Map([
   ["/start", startGreetingUseCase],
@@ -39,7 +39,7 @@ const parsePayload = (command, args) => {
   }
 
   if (command === "/joke") {
-    // FR-2.1/FR-2.5: the category is the first word; one extra word is ignored.
+    // FR-2.1/FR-2.5: the topic is the first word; extraWords counts the rest for the format hint.
     const words = args.split(" ").filter(Boolean);
     return { category: words[0], extraWords: Math.max(words.length - 1, 0) };
   }

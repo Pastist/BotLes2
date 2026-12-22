@@ -1,5 +1,5 @@
 import { telegramApiClient } from "./adapters/telegram-api-client.mjs";
-import { messageRouter } from "./application/message-router.mjs";
+import { messageRouter } from "./presentation/message-router.mjs";
 import { config } from "./config.mjs";
 import { telegramCommandMenu } from "./presentation/telegram-command-menu.mjs";
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
-import { messageRouter } from "../src/application/message-router.mjs";
+import { messageRouter } from "../src/presentation/message-router.mjs";
 import { config } from "../src/config.mjs";
 
 const originalFetch = globalThis.fetch;

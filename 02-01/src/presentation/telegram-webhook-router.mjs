@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { config } from "../config.mjs";
-import { messageRouter } from "../application/message-router.mjs";
+import { messageRouter } from "./message-router.mjs";
 
 // Mounted under /telegram in httpApp, so this route is POST /telegram/webhook
 export const telegramWebhookRouter = new Hono();
