@@ -20,7 +20,7 @@ export const dogApiClient = {
   baseUrl: DOG_API_URL,
 
   // Returns { imageUrl, breed }; throws code "BREED_NOT_FOUND" for an unknown breed.
-  // breedPath is the Dog CEO path from getDogPresenter.breedPath: "corgi" or "terrier/yorkshire".
+  // breedPath is the Dog CEO path from dogBreeds.pathFor: "corgi" or "terrier/yorkshire".
   async getRandomDogPhoto(breedPath) {
     const path = breedPath
       ? `/breed/${breedPath.split("/").map(encodeURIComponent).join("/")}/images/random`

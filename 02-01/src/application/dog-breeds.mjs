@@ -1,8 +1,8 @@
 // Dog CEO breed paths -> Russian captions and input aliases (FR-2.2, FR-2.4).
-// The dictionary belongs to the presenter: get-dog-presenter.mjs is its only reader.
+// The dictionary belongs to the /dog use case: get-dog-use-case.mjs is its only reader.
 // A path is breed or breed/sub-breed (/breed/terrier/yorkshire/images/random); aliases are
 // normalised before lookup (case, yo -> e, hyphens -> spaces, punctuation stripped).
-export const dogBreeds = [
+const BREEDS = [
   ["corgi", "Корги", ["корги", "вельш корги"]],
   ["corgi/cardigan", "Корги-кардиган", ["корги кардиган", "кардиган"]],
   ["pembroke", "Вельш-корги пемброк", ["вельш корги пемброк", "пемброк"]],
@@ -150,3 +150,58 @@ export const dogBreeds = [
   ["pyrenees", "Пиренейская горная собака", ["пиренейская горная собака"]],
   ["african/wild", "Африканская дикая собака", []],
 ];
+
+const normalizeBreedName = (text) =>
+  String(text ?? "")
+    .toLowerCase()
+    .replace(/ё/g, "е")
+    .replace(/[-–—]/g, " ")
+    .replace(/[.,!?]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+// Built once per process from the dictionary (FR-2.2, FR-2.4).
+const breedPaths = new Map(
+  BREEDS.flatMap(([path, , aliases]) => aliases.map((alias) => [alias, path])),
+);
+const breedNames = new Map(BREEDS.map(([path, name]) => [path, name]));
+
+// The image URL carries the breed with dashes: https://images.dog.ceo/breeds/terrier-yorkshire/<file>.jpg
+const pathFromImageCode = (code) => code.replace("-", "/");
+
+export const dogBreeds = {
+  // FR-2.4: a Russian breed name/synonym or a Latin code (optionally with a sub-breed) → service path.
+  pathFor(text) {
+    const normalized = normalizeBreedName(text);
+
+    if (!normalized) {
+      return undefined;
+    }
+
+    const known = breedPaths.get(normalized);
+
+    if (known) {
+      return known;
+    }
+
+    return /^[a-z]+(\/[a-z]+)?$/.test(normalized) ? normalized : undefined;
+  },
+
+  // FR-2.2: Russian name from the dictionary; an unknown breed keeps the service code.
+  nameFor(breed) {
+    const code = String(breed ?? "");
+
+    if (!code) {
+      return "Собака";
+    }
+
+    const full = breedNames.get(pathFromImageCode(code));
+
+    if (full) {
+      return full;
+    }
+
+    const first = code.split("-")[0];
+    return breedNames.get(first) ?? first;
+  },
+};
