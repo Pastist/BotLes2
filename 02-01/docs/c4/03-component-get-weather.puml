@@ -7,7 +7,7 @@ System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
 System_Ext(weatherApi, "WeatherAPI.com", "Текущая погода: api.weatherapi.com")
 
 Container_Boundary(bot, "Процесс бота (Node.js ESM)") {
-    Component(messageRouter, "messageRouter", "Use case", "FR-1: диспетчеризация команды и аргументов")
+    Component(messageRouter, "messageRouter", "Объект JavaScript", "FR-1: разбор команды и маршрутизация")
     Component(weatherUseCase, "getWeatherUseCase", "Use case", "FR-2: выбор ответа по результату сервиса")
     Component(weatherPresenter, "getWeatherPresenter", "Объект JavaScript", "FR-2: текст погоды и подсказки")
     Component(apiClient, "telegramApiClient", "fetch, JSON", "sendMessage")
@@ -17,7 +17,7 @@ Container_Boundary(bot, "Процесс бота (Node.js ESM)") {
 Rel(messageRouter, weatherUseCase, "«/weather» { city }")
 Rel(weatherUseCase, weatherApiClient, "getCurrentWeather(city)")
 Rel(weatherApiClient, weatherApi, "GET /v1/current.json?q=<город>&lang=ru", "HTTPS/JSON")
-Rel(weatherUseCase, weatherPresenter, "weather / cityMissing / cityNotFound / weatherUnavailable")
+Rel(weatherUseCase, weatherPresenter, "weather / cityMissing / cityNotFound / quotaExceeded / weatherUnavailable")
 Rel(weatherUseCase, apiClient, "sendMessage(text)")
 Rel(apiClient, telegram, "HTTPS/JSON")
 
@@ -25,6 +25,7 @@ note right of weatherUseCase
   **Ошибки (FR-2)**
   город не указан → «Не указан город» + подсказка
   CITY_NOT_FOUND → «Не нашёл город «X»»
+  WEATHER_QUOTA (HTTP 429) → «Сервис погоды ограничил частоту запросов»
   сбой WeatherAPI.com → «Сервис погоды сейчас недоступен»
 end note
 

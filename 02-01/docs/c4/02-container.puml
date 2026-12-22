@@ -21,8 +21,8 @@ Rel(telegram, app, "POST /telegram/webhook", "HTTPS/JSON + X-Telegram-Bot-Api-Se
 Rel(app, telegram, "Ответы пользователю", "HTTPS/JSON: sendMessage, sendPhoto")
 Rel(app, cbr, "Запрашивает курсы валют", "HTTPS: GET /scripts/XML_daily.asp, XML")
 Rel(app, weatherApi, "Запрашивает текущую погоду", "HTTPS/JSON: GET /v1/current.json")
-Rel(app, jokeApi, "Запрашивает шутку", "HTTPS/JSON: GET /joke/{категория}?safe-mode")
-Rel(app, dogApi, "Запрашивает фото собаки", "HTTPS/JSON: GET /breeds/image/random")
+Rel(app, jokeApi, "Запрашивает шутку", "HTTPS/JSON: GET /joke/{категория}?safe-mode (&contains=<слово>)")
+Rel(app, dogApi, "Запрашивает фото собаки", "HTTPS/JSON: GET /breeds/image/random | /breed/{breed}/images/random")
 Rel(app, deepseekApi, "Опционально переводит шутку на русский, если задан ключ", "HTTPS/JSON: POST /chat/completions")
 
 note right of app

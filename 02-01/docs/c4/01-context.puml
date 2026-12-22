@@ -18,8 +18,8 @@ Rel(bot, telegram, "Запрашивает обновления в локаль�
 Rel(bot, telegram, "Отправляет ответы", "HTTPS/JSON: sendMessage")
 Rel(bot, cbr, "Запрашивает официальные курсы валют", "HTTPS: GET /scripts/XML_daily.asp, XML")
 Rel(bot, weatherApi, "Запрашивает текущую погоду по городу", "HTTPS/JSON: GET /v1/current.json")
-Rel(bot, jokeApi, "Запрашивает шутку", "HTTPS/JSON: GET /joke/{категория}?safe-mode")
-Rel(bot, dogApi, "Запрашивает фото собаки", "HTTPS/JSON: GET /breeds/image/random")
+Rel(bot, jokeApi, "Запрашивает шутку", "HTTPS/JSON: GET /joke/{категория}?safe-mode (&contains=<слово>)")
+Rel(bot, dogApi, "Запрашивает фото собаки", "HTTPS/JSON: GET /breeds/image/random | /breed/{breed}/images/random")
 Rel(bot, deepseekApi, "Опционально переводит шутку на русский, если задан ключ", "HTTPS/JSON: POST /chat/completions")
 
 note right of bot

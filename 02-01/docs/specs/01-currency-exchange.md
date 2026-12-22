@@ -11,8 +11,8 @@ answers:
   - откуда бот берёт курс валют и что делать, если сервис курсов недоступен
   - по каким критериям приёмки проверяется доработка «конвертация валют»
 related: [02-01/docs/specs/02-weather.md, 02-01/docs/use-cases/user/uc-convert-currency.puml, 02-01/docs/c4/03-component.puml]
-source_files: [02-01/src/index.mjs, 02-01/src/presentation/telegram-webhook-router.mjs, 02-01/src/adapters/telegram-api-client.mjs, 02-01/src/application/message-router.mjs]
-last_reviewed: 2026-12-13
+source_files: [02-01/src/index.mjs, 02-01/src/presentation/telegram-webhook-router.mjs, 02-01/src/adapters/telegram-api-client.mjs, 02-01/src/presentation/message-router.mjs]
+last_reviewed: 2026-12-23
 ---
 # ТЗ: Telegram-бот — команды и конвертация валют
  
@@ -87,6 +87,8 @@ last_reviewed: 2026-12-13
 ```
  
 - **FR-2.1.** Если имя в профиле отсутствует, приветствие отправляется без имени: `👋 Привет! …`.
+
+Актуальный текст приветствия после доработок «шутки» и «фото собаки» — в [03-joke.md](03-joke.md) FR-3 и [04-dog.md](04-dog.md) FR-3.
  
 ### FR-3. Конвертация валют (`/convert`)
  
@@ -135,6 +137,8 @@ last_reviewed: 2026-12-13
 ```
 
 **Ошибочное решение в исходной редакции:** команда `/start — приветствие` была включена в этот список. Это неуместная подсказка для ответа по умолчанию: повторный запуск приветствия не помогает пользователю продолжить действие. Строка сохранена здесь только для фиксации ошибки и не является требованием к ответу бота.
+
+Актуальный список команд после доработок «шутки» и «фото собаки» — в [03-joke.md](03-joke.md) FR-4 и [04-dog.md](04-dog.md) FR-4.
  
 ## 6. Интеграция с сервисом курсов
  

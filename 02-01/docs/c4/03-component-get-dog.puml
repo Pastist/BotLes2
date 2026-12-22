@@ -7,18 +7,19 @@ System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
 System_Ext(dogApi, "Dog CEO", "dog.ceo/api")
 
 Container_Boundary(bot, "Процесс бота (Node.js ESM)") {
-    Component(messageRouter, "messageRouter", "Use case", "FR-1: диспетчеризация команды и аргументов")
-    Component(dogUseCase, "getDogUseCase", "Use case", "FR-2: порода и выбор фото")
-    Component(dogPresenter, "getDogPresenter", "Объект JavaScript", "FR-2: словарь пород (breedPath) и подпись с породой")
+    Component(messageRouter, "messageRouter", "Объект JavaScript", "FR-1: разбор команды и маршрутизация")
+    Component(dogUseCase, "getDogUseCase", "Use case", "FR-2: выбор породы, фото и подписи")
+    Component(dogBreeds, "dogBreeds", "Объект JavaScript", "FR-2.2/FR-2.4: словарь пород — путь Dog CEO и русское название")
+    Component(dogPresenter, "getDogPresenter", "Объект JavaScript", "FR-2: подпись с породой и тексты ошибок")
     Component(apiClient, "telegramApiClient", "fetch, JSON", "sendPhoto")
     Component(dogClient, "dogApiClient", "fetch, JSON", "getRandomDogPhoto(breedPath) → { imageUrl, breed }, downloadPhoto")
 }
 
 Rel(messageRouter, dogUseCase, "«/dog» { breed }")
-Rel(dogUseCase, dogPresenter, "breedPath(text) → путь породы")
+Rel(dogUseCase, dogBreeds, "pathFor(text) → путь породы / nameFor(code) → название")
 Rel(dogUseCase, dogClient, "getRandomDogPhoto(breedPath) / downloadPhoto")
 Rel(dogClient, dogApi, "GET /breeds/image/random | /breed/{breed}/images/random", "HTTPS/JSON")
-Rel(dogUseCase, dogPresenter, "dogPhoto / dogUnavailable / sendPhotoFailed")
+Rel(dogUseCase, dogPresenter, "dogPhoto(name) / dogUnavailable / sendPhotoFailed")
 Rel(dogUseCase, apiClient, "sendPhoto(image, caption)")
 Rel(apiClient, telegram, "HTTPS/JSON")
 
@@ -27,12 +28,13 @@ note right of dogUseCase
   порода не распознана → случайное фото, без ошибки
   сбой Dog CEO → «Сервис с фото собак сейчас недоступен»
   Telegram не принял картинку → «Не получилось отправить фото»
+  Голое слово без команды (корги) — не сюда, а ответ по умолчанию (FR-2.6).
 end note
 
-note right of dogPresenter
-  Подпись: название породы — по-русски из словаря бота,
-  для остальных пород — код сервиса.
-  Голое слово без команды (корги) сюда не попадает (FR-2.6).
+note right of dogBreeds
+  Словарь: путь Dog CEO, русское название и алиасы ввода.
+  Название для подписи — по-русски из словаря бота,
+  для остальных пород — код сервиса (FR-2.2).
 end note
 
 note right of messageRouter
